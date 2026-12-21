@@ -1,0 +1,256 @@
+<?php
+/** Explicit, bounded review/apply operations for category and product slugs. */
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+final class WDG_CMS_Permalink_Repair {
+
+	const REVIEW_LIMIT = 100;
+	const STEP_LIMIT = 10;
+
+	private static function task( $kind ) { return 'product' === $kind ? 'product_permalinks' : 'permalinks'; }
+	private static function key( $kind ) { return 'wdg_cms_mt_state_' . self::task( $kind ); }
+	private static function error( $message ) { return new WP_Error( 'permalink', $message ); }
+	private static function slug_key( $slug ) { return strtolower( rawurldecode( (string) $slug ) ); }
+
+	/** Preserve valid existing Unicode/percent-encoded slugs; this is not transliteration. */
+	private static function valid_slug( $slug ) {
+		if ( in_array( rawurldecode( $slug ), array( '.', '..' ), true ) ) { return false; }
+		if ( '' === $slug || strlen( $slug ) > 200 || ! preg_match( '//u', rawurldecode( $slug ) ) ) { return false; }
+		if ( preg_match( '/[\x00-\x20\x7f\/\\\\?#]/u', rawurldecode( $slug ) ) ) { return false; }
+		return 1 === preg_match( '/^(?:[a-zA-Z0-9_-]|%[a-fA-F0-9]{2}|[\p{L}\p{N}\p{M}])+$/uD', $slug );
+	}
+
+	/** Uncached catalogue identity reads. A database error must never mean an empty catalogue. */
+	private static function snapshot( $kind ) {
+		global $wpdb;
+		$wpdb->last_error = '';
+		if ( 'product' === $kind ) {
+			$sql = $wpdb->prepare( "SELECT ID, post_title, post_name, post_status, post_type, post_parent, post_date, post_date_gmt, post_modified, post_modified_gmt FROM {$wpdb->posts} WHERE post_type = %s ORDER BY ID", 'product' );
+		} else {
+			$sql = $wpdb->prepare( "SELECT t.term_id, t.name, t.slug, tt.term_taxonomy_id, tt.parent, tt.description FROM {$wpdb->terms} t INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id WHERE tt.taxonomy = %s ORDER BY t.term_id", 'product_cat' );
+		}
+		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		if ( $wpdb->last_error || ! is_array( $rows ) ) { return self::error( __( 'Permalink records could not be read. No repairs were started.', 'wdg-category-manager-suite' ) ); }
+		$out = array();
+		foreach ( $rows as $row ) {
+			$id = (int) ( 'product' === $kind ? $row['ID'] : $row['term_id'] );
+			if ( $id < 1 || isset( $out[ $id ] ) ) { return self::error( __( 'Duplicate or invalid database identities need manual review.', 'wdg-category-manager-suite' ) ); }
+			$out[ $id ] = self::record( $row, $kind );
+		}
+		return $out;
+	}
+
+	private static function record( $row, $kind ) {
+		$row = (array) $row;
+		if ( 'product' === $kind ) {
+			return array( 'id' => (int) $row['ID'], 'name' => (string) $row['post_title'], 'slug' => (string) $row['post_name'], 'status' => (string) $row['post_status'], 'type' => (string) $row['post_type'], 'parent' => (int) $row['post_parent'], 'date' => (string) $row['post_date'], 'date_gmt' => (string) $row['post_date_gmt'], 'modified' => (string) $row['post_modified'], 'modified_gmt' => (string) $row['post_modified_gmt'] );
+		}
+		return array( 'id' => (int) $row['term_id'], 'name' => (string) $row['name'], 'slug' => (string) $row['slug'], 'parent' => (int) $row['parent'], 'tt_id' => (int) $row['term_taxonomy_id'], 'description' => (string) $row['description'] );
+	}
+
+	/** Guard cycles, missing parents and excessive depth before asking WordPress to build URLs. */
+	private static function ancestors( $id, $categories ) {
+		$out = array(); $first = $id;
+		while ( $id ) {
+			if ( $id < 0 || ! isset( $categories[ $id ] ) || isset( $out[ $id ] ) || count( $out ) >= 100 ) { return self::error( __( 'The category path is cyclic, missing a parent, or too deep. Review it manually.', 'wdg-category-manager-suite' ) ); }
+			if ( $id !== $first && ! self::valid_slug( $categories[ $id ]['slug'] ) ) { return self::error( __( 'An ancestor slug needs repair first. Create a new preview afterward.', 'wdg-category-manager-suite' ) ); }
+			$out[ $id ] = $categories[ $id ];
+			$id = (int) $categories[ $id ]['parent'];
+		}
+		return $out;
+	}
+
+	private static function category_scope( $scope, $categories ) {
+		if ( 0 === $scope ) { return array_keys( $categories ); }
+		if ( ! isset( $categories[ $scope ] ) ) { return self::error( __( 'The selected scope no longer exists. Select a valid category.', 'wdg-category-manager-suite' ) ); }
+		$children = array();
+		foreach ( $categories as $id => $r ) { $children[ $r['parent'] ][] = $id; }
+		$queue = array( $scope ); $seen = array();
+		for ( $i = 0; $i < count( $queue ); ++$i ) {
+			$id = $queue[ $i ]; if ( isset( $seen[ $id ] ) ) { continue; }
+			$seen[ $id ] = true;
+			foreach ( $children[ $id ] ?? array() as $child ) { if ( ! isset( $seen[ $child ] ) ) { $queue[] = $child; } }
+		}
+		return array_keys( $seen );
+	}
+
+	private static function scope( $kind, $root, $records, $categories ) {
+		$ids = self::category_scope( $root, $categories );
+		if ( is_wp_error( $ids ) || 'product' !== $kind ) { return $ids; }
+		if ( 0 === $root ) { return array_keys( $records ); }
+		global $wpdb;
+		$ttids = array_map( static function ( $id ) use ( $categories ) { return $categories[ $id ]['tt_id']; }, $ids );
+		$wpdb->last_error = '';
+		$found = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id IN (" . implode( ',', array_fill( 0, count( $ttids ), '%d' ) ) . ')', $ttids ) );
+		if ( $wpdb->last_error || ! is_array( $found ) ) { return self::error( __( 'Product assignments could not be read.', 'wdg-category-manager-suite' ) ); }
+		return array_values( array_intersect( array_map( 'intval', $found ), array_keys( $records ) ) );
+	}
+
+	private static function context() {
+		$taxonomy = get_taxonomy( 'product_cat' );
+		global $wp_rewrite, $wpdb;
+		if ( ! $taxonomy || ! $wp_rewrite ) { return self::error( __( 'Permalink routing is unavailable. Review the site settings manually.', 'wdg-category-manager-suite' ) ); }
+		$options = array();
+		foreach ( array( 'permalink_structure', 'woocommerce_permalinks', 'woocommerce_shop_page_id' ) as $key ) { $wpdb->last_error = ''; $options[ $key ] = get_option( $key ); if ( $wpdb->last_error ) { return self::error( __( 'Permalink settings could not be read.', 'wdg-category-manager-suite' ) ); } }
+		return array( 'home' => home_url(), 'options' => $options, 'rewrite' => $taxonomy->rewrite, 'feeds' => (array) ( $wp_rewrite->feeds ?? array() ), 'category_structure' => $wp_rewrite->get_extra_permastruct( 'product_cat' ) );
+	}
+
+	private static function routable( $record, $kind ) { return 'product' !== $kind || in_array( $record['status'], array( 'publish', 'private', 'future' ), true ); }
+
+	private static function groups( $records, $kind ) {
+		$out = array();
+		foreach ( $records as $id => $r ) { if ( self::routable( $r, $kind ) && '' !== $r['slug'] ) { $out[ self::slug_key( $r['slug'] ) ][] = $id; } }
+		foreach ( $out as &$ids ) { sort( $ids, SORT_NUMERIC ); } unset( $ids );
+		return $out;
+	}
+
+	private static function object( $id, $kind ) {
+		global $wpdb; $wpdb->last_error = '';
+		if ( 'product' === $kind ) { clean_post_cache( $id ); $object = get_post( $id ); }
+		else { wp_cache_delete( $id, 'terms' ); $object = get_term( $id, 'product_cat' ); }
+		return $wpdb->last_error || ! $object || is_wp_error( $object ) ? self::error( __( 'A permalink record changed or could not be read.', 'wdg-category-manager-suite' ) ) : $object;
+	}
+
+	private static function url( $object, $kind, $allow_broken = false ) {
+		global $wpdb; $wpdb->last_error = '';
+		$url = 'product' === $kind ? get_permalink( $object ) : get_term_link( $object, 'product_cat' );
+		if ( $wpdb->last_error || is_wp_error( $url ) || ! is_string( $url ) || '' === $url || ! in_array( wp_parse_url( $url, PHP_URL_SCHEME ), array( 'http', 'https' ), true ) || wp_parse_url( $url, PHP_URL_HOST ) !== wp_parse_url( home_url(), PHP_URL_HOST ) ) { return self::error( __( 'The permalink route cannot be verified. Review rewrite settings or permalink filters manually.', 'wdg-category-manager-suite' ) ); }
+		if ( ! $allow_broken && ( wp_parse_url( $url, PHP_URL_FRAGMENT ) || preg_match( '/[\x00-\x20\x7f\\\\]|(?:^|\/)\.{1,2}(?:\/|$)/u', rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ) ) ) ) { return self::error( __( 'The resulting URL has an invalid path. Review it manually.', 'wdg-category-manager-suite' ) ); }
+		return $url;
+	}
+
+	private static function proposal( $r, $object, $kind, $occupied ) {
+		$base = self::valid_slug( $r['slug'] ) ? $r['slug'] : sanitize_title( $r['name'] );
+		if ( ! self::valid_slug( $base ) || strlen( $base ) > 160 ) { $base = 'product' === $kind ? 'product' : 'category'; }
+		$base .= '-' . $r['id'];
+		global $wpdb; $wpdb->last_error = '';
+		$slug = 'product' === $kind ? wp_unique_post_slug( $base, $r['id'], $r['status'], 'product', $r['parent'] ) : wp_unique_term_slug( $base, $object );
+		if ( $wpdb->last_error || ! is_string( $slug ) || ! self::valid_slug( $slug ) || isset( $occupied[ self::slug_key( $slug ) ] ) ) { return self::error( __( 'A unique replacement slug could not be verified.', 'wdg-category-manager-suite' ) ); }
+		return $slug;
+	}
+
+	/** Core uses an ID URL for protected scheduled products; a slug repair need not change that URL yet. */
+	private static function plain_product_url( $url, $object ) {
+		if ( ! wp_force_plain_post_permalink( $object ) || rtrim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) !== rtrim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' ) ) { return false; }
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		return count( $query ) === 2 && isset( $query['post_type'], $query['p'] ) && 'product' === $query['post_type'] && (string) $object->ID === (string) $query['p'];
+	}
+
+	/** Read-only scan; only the expiring review record is persisted. */
+	public static function preview( $root, $kind = 'category' ) {
+		$context = self::context(); if ( is_wp_error( $context ) ) { return $context; }
+		$categories = self::snapshot( 'category' ); if ( is_wp_error( $categories ) ) { return $categories; }
+		$records = 'product' === $kind ? self::snapshot( $kind ) : $categories; if ( is_wp_error( $records ) ) { return $records; }
+		$ids = self::scope( $kind, $root, $records, $categories ); if ( is_wp_error( $ids ) ) { return $ids; }
+		$groups = self::groups( $records, $kind ); $occupied = $groups; $rows = array(); $diagnostics = array(); $expected = array(); $expected_categories = array(); $eligible = 0; $skipped = 0; $diagnostic_count = 0;
+		$add_diagnostic = static function ( $id, $message ) use ( &$diagnostics, &$diagnostic_count ) { ++$diagnostic_count; if ( count( $diagnostics ) < 100 ) { $diagnostics[] = array( 'id' => $id, 'message' => $message ); } };
+		// Parents are considered first; descendant repairs require a later, fresh URL preview.
+		$depths = array();
+		if ( 'category' === $kind ) { foreach ( $ids as $id ) { $path = self::ancestors( $id, $categories ); $depths[ $id ] = is_wp_error( $path ) ? 101 : count( $path ); } usort( $ids, static function ( $a, $b ) use ( $depths ) { return $depths[ $a ] <=> $depths[ $b ] ?: $a <=> $b; } ); }
+		foreach ( $ids as $id ) {
+			$r = $records[ $id ];
+			if ( ! self::routable( $r, $kind ) ) { ++$skipped; continue; }
+			$path = 'category' === $kind ? self::ancestors( $id, $categories ) : ( $root ? self::ancestors( $root, $categories ) : array() );
+			if ( is_wp_error( $path ) ) { $add_diagnostic( $id, $path->get_error_message() ); continue; }
+			$peers = $groups[ self::slug_key( $r['slug'] ) ] ?? array();
+			$duplicate = count( $peers ) > 1 && $id !== $peers[0];
+			if ( self::valid_slug( $r['slug'] ) && ! $duplicate ) {
+				if ( in_array( self::slug_key( $r['slug'] ), array_merge( array( 'embed', 'feed' ), $context['feeds'] ), true ) ) { $add_diagnostic( $id, __( 'This slug matches a reserved feed or embed endpoint. Review its routing manually; no automatic rename is proposed.', 'wdg-category-manager-suite' ) ); }
+				continue;
+			}
+			++$eligible;
+			if ( count( $rows ) >= self::REVIEW_LIMIT ) { continue; }
+			if ( 'category' === $kind && array_intersect( array_keys( $rows ), array_diff( array_keys( $path ), array( $id ) ) ) ) { $add_diagnostic( $id, __( 'An ancestor has a proposed repair. Check this category again after that repair.', 'wdg-category-manager-suite' ) ); continue; }
+			$object = self::object( $id, $kind ); if ( is_wp_error( $object ) ) { $add_diagnostic( $id, $object->get_error_message() ); continue; }
+			if ( self::record( $object, $kind ) !== $r ) { $add_diagnostic( $id, __( 'This record changed during the scan. Create a fresh preview.', 'wdg-category-manager-suite' ) ); continue; }
+			if ( 'product' === $kind ) {
+				global $wpdb; $wpdb->last_error = '';
+				$assigned = wp_get_object_terms( $id, 'product_cat', array( 'fields' => 'ids' ) );
+				if ( $wpdb->last_error || is_wp_error( $assigned ) || ! is_array( $assigned ) ) { $add_diagnostic( $id, __( 'Product assignments could not be read.', 'wdg-category-manager-suite' ) ); continue; }
+				$bad_path = false;
+				foreach ( $assigned as $category_id ) { $extra_path = self::ancestors( (int) $category_id, $categories ); if ( is_wp_error( $extra_path ) ) { $bad_path = true; break; } $path += $extra_path; }
+				if ( $bad_path ) { $add_diagnostic( $id, __( 'An assigned category has an invalid path. Review it manually.', 'wdg-category-manager-suite' ) ); continue; }
+			}
+			$slug = self::proposal( $r, $object, $kind, $occupied ); if ( is_wp_error( $slug ) ) { $add_diagnostic( $id, $slug->get_error_message() ); continue; }
+			$before = self::url( $object, $kind, true ); $changed = clone $object;
+			if ( 'product' === $kind ) { $changed->post_name = $slug; } else { $changed->slug = $slug; }
+			$after = self::url( $changed, $kind );
+			if ( is_wp_error( $before ) || is_wp_error( $after ) || ( $before === $after && ! empty( $context['options']['permalink_structure'] ) && ! ( 'product' === $kind && self::plain_product_url( $before, $object ) ) ) ) { $add_diagnostic( $id, __( 'The proposed URL cannot be verified independently of custom routing. Review it manually.', 'wdg-category-manager-suite' ) ); continue; }
+			$descendants = 'category' === $kind ? array_values( array_diff( self::category_scope( $id, $categories ), array( $id ) ) ) : array(); sort( $descendants, SORT_NUMERIC );
+			$guards = array_values( array_unique( array_merge( array( $id ), $peers ) ) );
+			foreach ( $guards as $guard ) { $expected[ $guard ] = $records[ $guard ]; }
+			$expected_categories += $path;
+			$rows[ $id ] = array( 'id' => $id, 'name' => $r['name'], 'before_slug' => $r['slug'], 'after_slug' => $slug, 'before_url' => $before, 'after_url' => $after, 'reason' => $duplicate ? 'duplicate' : 'invalid', 'guards' => $guards, 'category_guards' => array_keys( $path ), 'descendants' => $descendants, 'descendant_count' => count( $descendants ) );
+			$occupied[ self::slug_key( $slug ) ] = array( $id );
+		}
+		$review = array( 'kind' => $kind, 'scope' => $root, 'rows' => $rows, 'expected' => $expected, 'categories' => $expected_categories, 'context' => $context, 'consumed' => false );
+		$token = $rows ? WDG_CMS_Operation::create_review( 'permalink_' . $kind, $review ) : '';
+		if ( is_wp_error( $token ) ) { return $token; }
+		return array( 'task' => self::task( $kind ), 'scope_total' => count( $ids ), 'affected' => count( $rows ), 'remaining_candidates' => max( 0, $eligible - count( $rows ) ), 'extra' => 0, 'samples' => array_map( static function ( $r ) { return $r['name'] . ' (#' . $r['id'] . '): ' . $r['before_slug'] . ' → ' . $r['after_slug']; }, array_values( $rows ) ), 'rows' => array_values( $rows ), 'diagnostics' => $diagnostics, 'diagnostic_count' => $diagnostic_count, 'skipped_nonpublic' => $skipped, 'token' => $token, 'requires_confirmation' => true, 'policy' => __( 'The lowest ID keeps each duplicate slug. Later duplicates receive unique slugs, even when their hierarchical URLs differ. Category repairs can also change descendant URLs. Draft and pending product slugs are not repaired. This checks stored routes, not HTTP availability.', 'wdg-category-manager-suite' ) );
+	}
+
+	private static function guard_row( $row, $review, $records, $categories, $scope_ids ) {
+		if ( ! in_array( $row['id'], $scope_ids, true ) ) { return self::error( __( 'The reviewed scope changed. Create a fresh preview.', 'wdg-category-manager-suite' ) ); }
+		foreach ( $row['guards'] as $id ) { if ( ! isset( $records[ $id ], $review['expected'][ $id ] ) || $records[ $id ] !== $review['expected'][ $id ] ) { return self::error( __( 'A reviewed record or duplicate changed. Create a fresh preview.', 'wdg-category-manager-suite' ) ); } }
+		foreach ( $row['category_guards'] as $id ) { if ( ! isset( $categories[ $id ], $review['categories'][ $id ] ) || $categories[ $id ] !== $review['categories'][ $id ] ) { return self::error( __( 'A reviewed category path changed. Create a fresh preview.', 'wdg-category-manager-suite' ) ); } }
+		if ( 'category' === $review['kind'] ) { $descendants = array_values( array_diff( self::category_scope( $row['id'], $categories ), array( $row['id'] ) ) ); sort( $descendants, SORT_NUMERIC ); if ( $descendants !== $row['descendants'] ) { return self::error( __( 'The affected descendant URLs changed. Create a fresh preview.', 'wdg-category-manager-suite' ) ); } }
+		foreach ( $records as $id => $r ) { if ( $id !== $row['id'] && self::slug_key( $r['slug'] ) === self::slug_key( $row['after_slug'] ) ) { return self::error( __( 'The proposed slug is now in use. Create a fresh preview.', 'wdg-category-manager-suite' ) ); } }
+		return true;
+	}
+
+	public static function mutate( $action, $kind = 'category' ) {
+		$key = self::key( $kind ); $state = get_option( $key, null );
+		$generation = isset( $_POST['job'] ) && is_scalar( $_POST['job'] ) ? sanitize_text_field( wp_unslash( $_POST['job'] ) ) : '';
+		if ( ( is_array( $state ) && $generation !== ( $state['job'] ?? '' ) ) || ( ! is_array( $state ) && '' !== $generation ) ) { return self::error( __( 'The maintenance job changed. Refresh its status before continuing.', 'wdg-category-manager-suite' ) ); }
+		if ( 'reset' === $action ) { delete_option( $key ); return null === get_option( $key, null ) ? array( 'reset' => self::task( $kind ) ) : self::error( __( 'Reset could not be saved.', 'wdg-category-manager-suite' ) ); }
+		if ( 'start' === $action ) {
+			if ( ! isset( $_POST['confirm'] ) || ! is_scalar( $_POST['confirm'] ) || '1' !== (string) $_POST['confirm'] || ! isset( $_POST['review_token'] ) || ! is_string( $_POST['review_token'] ) ) { return self::error( __( 'Preview the exact permalink repairs and confirm them before starting.', 'wdg-category-manager-suite' ) ); }
+			$review = WDG_CMS_Operation::review( 'permalink_' . $kind, wp_unslash( $_POST['review_token'] ) ); if ( is_wp_error( $review ) ) { return $review; }
+			if ( ! empty( $review['consumed'] ) || $review['kind'] !== $kind || ! isset( $_POST['scope_root'] ) || ! is_scalar( $_POST['scope_root'] ) || (string) $review['scope'] !== (string) $_POST['scope_root'] ) { return self::error( __( 'The preview scope changed or was already used. Create a fresh preview.', 'wdg-category-manager-suite' ) ); }
+			$state = array( 'task' => self::task( $kind ), 'job' => wp_generate_uuid4(), 'scope_root' => $review['scope'], 'review' => $review, 'queue' => array_keys( $review['rows'] ), 'total' => count( $review['rows'] ), 'processed' => 0, 'changed' => 0, 'extra' => 0, 'status' => 'running', 'errors' => array(), 'started' => current_time( 'mysql' ) );
+		} elseif ( ! is_array( $state ) || ! isset( $state['review'] ) ) { return self::error( __( 'No compatible job found. Reset and start the task again.', 'wdg-category-manager-suite' ) ); }
+		$review = $state['review'];
+		if ( $review['user'] !== get_current_user_id() || $review['expires'] < time() ) { return self::error( __( 'The preview expired or belongs to another user. Please preview again.', 'wdg-category-manager-suite' ) ); }
+		$context = self::context(); if ( is_wp_error( $context ) ) { return $context; }
+		if ( $review['context'] !== $context ) { return self::error( __( 'Permalink settings changed. Create a fresh preview.', 'wdg-category-manager-suite' ) ); }
+		$categories = self::snapshot( 'category' ); if ( is_wp_error( $categories ) ) { return $categories; }
+		$records = 'product' === $kind ? self::snapshot( $kind ) : $categories; if ( is_wp_error( $records ) ) { return $records; }
+		$scope_ids = self::scope( $kind, (int) $review['scope'], $records, $categories ); if ( is_wp_error( $scope_ids ) ) { return $scope_ids; }
+		if ( 'start' === $action ) {
+			foreach ( $review['rows'] as $row ) { $valid = self::guard_row( $row, $review, $records, $categories, $scope_ids ); if ( is_wp_error( $valid ) ) { return $valid; } }
+			$consumed = $review; $consumed['consumed'] = true;
+			if ( ! WDG_CMS_Operation::save_review( 'permalink_' . $kind, wp_unslash( $_POST['review_token'] ), $consumed ) ) { return self::error( __( 'Could not save the preview. Please try again.', 'wdg-category-manager-suite' ) ); }
+		} elseif ( 'running' === $state['status'] ) {
+			$deadline = microtime( true ) + 8.0; $count = 0;
+			while ( $state['queue'] && $count < self::STEP_LIMIT && microtime( true ) < $deadline ) {
+				$id = (int) $state['queue'][0]; $row = $review['rows'][ $id ];
+				$valid = self::guard_row( $row, $review, $records, $categories, $scope_ids );
+				if ( is_wp_error( $valid ) ) { $state['errors'][] = $valid->get_error_message(); break; }
+				$object = self::object( $id, $kind ); $before = is_wp_error( $object ) ? $object : self::url( $object, $kind, true );
+				if ( is_wp_error( $before ) || $before !== $row['before_url'] || self::record( $object, $kind ) !== $records[ $id ] ) { $state['errors'][] = __( 'The current URL or record changed. Create a fresh preview.', 'wdg-category-manager-suite' ); break; }
+				global $wpdb; $wpdb->last_error = '';
+				$unique = 'product' === $kind ? wp_unique_post_slug( $row['after_slug'], $id, $records[ $id ]['status'], 'product', $records[ $id ]['parent'] ) : wp_unique_term_slug( $row['after_slug'], $object );
+				if ( $wpdb->last_error || $unique !== $row['after_slug'] ) { $state['errors'][] = __( 'The proposed slug is now in use. Create a fresh preview.', 'wdg-category-manager-suite' ); break; }
+				$wpdb->last_error = '';
+				$result = 'product' === $kind ? wp_update_post( array( 'ID' => $id, 'post_name' => $row['after_slug'] ), true ) : wp_update_term( $id, 'product_cat', array( 'slug' => $row['after_slug'] ) );
+				$write_error = $wpdb->last_error;
+				$actual = self::object( $id, $kind ); $actual_url = is_wp_error( $actual ) ? $actual : self::url( $actual, $kind );
+				$actual_record = is_wp_error( $actual ) ? null : self::record( $actual, $kind );
+				$protected_changed = false;
+				if ( 'product' === $kind && ! is_wp_error( $actual ) ) { foreach ( array( 'post_content', 'post_excerpt' ) as $field ) { if ( (string) ( $actual->$field ?? '' ) !== (string) ( $object->$field ?? '' ) ) { $protected_changed = true; break; } } }
+				foreach ( 'product' === $kind ? array( 'name', 'status', 'type', 'parent', 'date', 'date_gmt' ) : array( 'name', 'parent', 'tt_id', 'description' ) as $field ) { if ( ! $actual_record || $actual_record[ $field ] !== $records[ $id ][ $field ] ) { $protected_changed = true; break; } }
+				if ( is_wp_error( $result ) || ! $result || $write_error || ! $actual_record || $actual_record['slug'] !== $row['after_slug'] || is_wp_error( $actual_url ) || $actual_url !== $row['after_url'] || $protected_changed ) { $state['errors'][] = __( 'The permalink change could not be verified. Partial changes are possible; review this record before retrying.', 'wdg-category-manager-suite' ); break; }
+				$records[ $id ] = $actual_record; $review['expected'][ $id ] = $actual_record;
+				if ( 'category' === $kind ) { $categories[ $id ] = $actual_record; $review['categories'][ $id ] = $actual_record; }
+				array_shift( $state['queue'] ); ++$state['processed']; ++$state['changed']; ++$count;
+			}
+			if ( $state['errors'] ) { $state['status'] = 'failed'; }
+			elseif ( ! $state['queue'] ) { $state['status'] = 'done'; $state['finished'] = current_time( 'mysql' ); }
+		}
+		$state['review'] = $review; update_option( $key, $state, false );
+		if ( get_option( $key, null ) !== $state ) { return self::error( __( 'Progress could not be saved. Stop and review the job.', 'wdg-category-manager-suite' ) ); }
+		if ( 'done' === $state['status'] ) { update_option( 'wdg_cms_mt_lastrun_' . self::task( $kind ), current_time( 'mysql' ), false ); }
+		WDG_CMS_Tree_Service::invalidate();
+		unset( $state['review'] ); $state['remaining'] = count( $state['queue'] ); unset( $state['queue'] ); return $state;
+	}
+}

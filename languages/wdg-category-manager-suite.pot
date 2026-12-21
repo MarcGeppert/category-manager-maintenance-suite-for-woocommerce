@@ -1,0 +1,880 @@
+# Copyright (C) 2026 Marc Geppert (Webdesign Geppert)
+# This file is distributed under the GPL-2.0-or-later.
+
+msgid ""
+msgstr "Project-Id-Version: Category Manager & Maintenance Suite for WooCommerce 1.1.0\nReport-Msgid-Bugs-To: https://webdesign-geppert.de/plugins/wdg-category-manager-suite/\nPOT-Creation-Date: 2026-12-20 07:30+0100\nPO-Revision-Date: 2026-12-20 07:30+0100\nLast-Translator: Marc Geppert <marc@webdesign-geppert.com>\nLanguage-Team: Webdesign Geppert\nLanguage: \nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: wdg-category-manager-suite\n"
+
+msgid "Category Manager Suite"
+msgstr ""
+
+msgid "Category Suite"
+msgstr ""
+
+msgid "Settings saved."
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Request failed. Please reload and try again."
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Search category by name, path, or #ID…"
+msgstr ""
+
+msgid "No matching categories found."
+msgstr ""
+
+msgid "Selected:"
+msgstr ""
+
+msgid "All Categories (Global)"
+msgstr ""
+
+msgid "Open in storefront (new tab)"
+msgstr ""
+
+msgid "Direct (published)"
+msgstr ""
+
+msgid "Direct (draft)"
+msgstr ""
+
+msgid "Recursive (published)"
+msgstr ""
+
+msgid "Recursive (draft)"
+msgstr ""
+
+msgid "Subcategories (rec.)"
+msgstr ""
+
+msgid "Subcategories"
+msgstr ""
+
+msgid "Select rows to delete, merge, or move multiple subcategories"
+msgstr ""
+
+msgid "Action on selected subcategories:"
+msgstr ""
+
+msgid "No subcategories"
+msgstr ""
+
+msgid "Subcategory"
+msgstr ""
+
+msgid "Path"
+msgstr ""
+
+msgid "Pub."
+msgstr ""
+
+msgid "Draft"
+msgstr ""
+
+msgid "ID"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Delete…"
+msgstr ""
+
+msgid "Merge…"
+msgstr ""
+
+msgid "Move…"
+msgstr ""
+
+msgid "Clear selection"
+msgstr ""
+
+msgid "Actions for this category:"
+msgstr ""
+
+msgid "Subcategory selection is active — click \"Clear selection\" first to act on this parent category."
+msgstr ""
+
+msgid "Show Products"
+msgstr ""
+
+msgid "Rename / Edit Slug…"
+msgstr ""
+
+msgid "Delete Category…"
+msgstr ""
+
+msgid "Merge Category…"
+msgstr ""
+
+msgid "Move Category…"
+msgstr ""
+
+msgid "New Subcategory…"
+msgstr ""
+
+msgid "Products in this Category"
+msgstr ""
+
+msgid "Action on selected products:"
+msgstr ""
+
+msgid "Move to Category…"
+msgstr ""
+
+msgid "Also Assign to Category…"
+msgstr ""
+
+msgid "Unlink from Category…"
+msgstr ""
+
+msgid "Per page:"
+msgstr ""
+
+msgid "Page %1$d / %2$d (%3$d)"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "SKU"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "No directly assigned products"
+msgstr ""
+
+msgid "Create New Subcategory"
+msgstr ""
+
+msgid "Category Name"
+msgstr ""
+
+msgid "Slug (optional)"
+msgstr ""
+
+msgid "Rename Category / Edit Slug"
+msgstr ""
+
+msgid "Save Changes"
+msgstr ""
+
+msgid "Confirm Category Deletion"
+msgstr ""
+
+msgid "%1$d category(s) will be deleted · %2$d product(s) would lose all categories."
+msgstr ""
+
+msgid "Optional: assign orphaned products to a target category (leave empty for none):"
+msgstr ""
+
+msgid "Delete Permanently"
+msgstr ""
+
+msgid "Deleting…"
+msgstr ""
+
+msgid "Deleted: %1$d · Remaining: %2$d"
+msgstr ""
+
+msgid "includes %d subcategory(s) — will also be deleted"
+msgstr ""
+
+msgid "Stopped: %d category(s) could not be deleted."
+msgstr ""
+
+msgid "Merge Categories"
+msgstr ""
+
+msgid "Choose the surviving target category (all others will be merged into it and deleted):"
+msgstr ""
+
+msgid "— Search another category —"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "Confirm Merge"
+msgstr ""
+
+msgid "Target:"
+msgstr ""
+
+msgid "%d product assignment(s) will be moved into the target. Source categories will then be deleted and their subcategories reparented."
+msgstr ""
+
+msgid "Merging categories…"
+msgstr ""
+
+msgid "Move Category"
+msgstr ""
+
+msgid "Move %d Category(s)"
+msgstr ""
+
+msgid "Move to top level (no parent)"
+msgstr ""
+
+msgid "Unlink Products from Category?"
+msgstr ""
+
+msgid "%d product(s) will be unlinked from this category. Products themselves remain published."
+msgstr ""
+
+msgid "Unlinked %1$d product(s)."
+msgstr ""
+
+msgid "(%d now have no category)"
+msgstr ""
+
+msgid "Updated %d product(s)."
+msgstr ""
+
+msgid "Please select a target category."
+msgstr ""
+
+msgid "Recounting categories & refreshing cache…"
+msgstr ""
+
+msgid "No category thumbnails found."
+msgstr ""
+
+msgid "Broken image"
+msgstr ""
+
+msgid "Image ID #%d"
+msgstr ""
+
+msgid "%d category(s) use this image."
+msgstr ""
+
+msgid "Replace Image on Selected…"
+msgstr ""
+
+msgid "Remove Image from Selected…"
+msgstr ""
+
+msgid "Select all"
+msgstr ""
+
+msgid "%d matches"
+msgstr ""
+
+msgid "Showing the first 500 matches. Refine your search to see fewer results."
+msgstr ""
+
+msgid "Assign Image to Selected…"
+msgstr ""
+
+msgid "%d selected"
+msgstr ""
+
+msgid "Select Category Image"
+msgstr ""
+
+msgid "Confirm Bulk Thumbnail Update"
+msgstr ""
+
+msgid "Confirm Bulk Thumbnail Removal"
+msgstr ""
+
+msgid "This image will be assigned to %d category(s)."
+msgstr ""
+
+msgid "The thumbnail will be removed from %d category(s)."
+msgstr ""
+
+msgid "Updated %d category(s)."
+msgstr ""
+
+msgid "Apply previewed repairs"
+msgstr ""
+
+msgid "Create a preview for the current scope first."
+msgstr ""
+
+msgid "Apply only the repairs shown in this preview? Existing URLs may change, including descendant category URLs. This tool does not create category redirects."
+msgstr ""
+
+msgid "%s additional candidates require a fresh preview after this batch."
+msgstr ""
+
+msgid "%s draft, pending, auto-draft, or trashed products were left unchanged."
+msgstr ""
+
+msgid "Current URL:"
+msgstr ""
+
+msgid "Proposed URL:"
+msgstr ""
+
+msgid "This also affects the URLs of %s descendant categories."
+msgstr ""
+
+msgid "%s issues require review; they will not be automatically repaired."
+msgstr ""
+
+msgid "Preview: %1$d of %2$d records in scope would be repaired."
+msgstr ""
+
+msgid "Dry Run: %1$d of %2$d categories in scope would be affected."
+msgstr ""
+
+msgid "(%d product assignments)"
+msgstr ""
+
+msgid "Dry Run: 0 categories in scope would be changed."
+msgstr ""
+
+msgid "Start task \"%s\" now?"
+msgstr ""
+
+msgid "Reset saved progress for this task? Already completed changes remain intact."
+msgstr ""
+
+msgid "Completed."
+msgstr ""
+
+msgid "(paused)"
+msgstr ""
+
+msgid "Processed: %1$d/%2$d · Changed: %3$d"
+msgstr ""
+
+msgid "· Products unlinked: %d"
+msgstr ""
+
+msgid "Progress reset."
+msgstr ""
+
+msgid "Server error (%d). Progress is saved — click Resume to continue."
+msgstr ""
+
+msgid "Insufficient permissions."
+msgstr ""
+
+msgid "Tree Explorer"
+msgstr ""
+
+msgid "Thumbnails & Bulk Swap"
+msgstr ""
+
+msgid "Batch Maintenance"
+msgstr ""
+
+msgid "Safe Delete Queue"
+msgstr ""
+
+msgid "Category Manager & Maintenance Suite"
+msgstr ""
+
+msgid "Category Suite Modules"
+msgstr ""
+
+msgid "Developed by %s · Professional WooCommerce catalog management."
+msgstr ""
+
+msgid "Counts show published / draft products recursively. Blue labels indicate leaf categories. Hover over any product title to preview its thumbnail."
+msgstr ""
+
+msgid "Recount & Refresh Cache"
+msgstr ""
+
+msgid "Jump to any category (name, path, or #ID)…"
+msgstr ""
+
+msgid "Select a category on the left or use the jump search above."
+msgstr ""
+
+msgid "Find Category Images"
+msgstr ""
+
+msgid "Search in"
+msgstr ""
+
+msgid "All fields"
+msgstr ""
+
+msgid "Category name"
+msgstr ""
+
+msgid "Category path"
+msgstr ""
+
+msgid "Image filename or alt text"
+msgstr ""
+
+msgid "Category name, partial path, image filename or alt text…"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Show Missing / Broken Thumbnails"
+msgstr ""
+
+msgid "All Active Category Thumbnails (Most Reused First)"
+msgstr ""
+
+msgid "Scope Selection"
+msgstr ""
+
+msgid "Choose all categories or one branch. Product checks include products assigned within that branch. Preview permalink repairs before applying them; healthy unique URLs are preserved."
+msgstr ""
+
+msgid "Optional: search parent category to limit scope…"
+msgstr ""
+
+msgid "Scope: All Categories (Global)"
+msgstr ""
+
+msgid "Reset to All Categories"
+msgstr ""
+
+msgid "Last completed:"
+msgstr ""
+
+msgid "Preview (Dry Run)"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Pause"
+msgstr ""
+
+msgid "Reset"
+msgstr ""
+
+msgid "Safe Delete Queue Settings"
+msgstr ""
+
+msgid "Async Delete Interception"
+msgstr ""
+
+msgid "Intercept single category deletions on Products → Categories and process them serially via Action Scheduler"
+msgstr ""
+
+msgid "Hide direct storefront links to pending categories via lightweight inline CSS until deletion finishes"
+msgstr ""
+
+msgid "Save Settings"
+msgstr ""
+
+msgid "Background Deletion Queue"
+msgstr ""
+
+msgid "Products are never deleted. WordPress removes each queued category serially via Action Scheduler and promotes direct subcategories to their grandparent while immediately hiding pending categories from shoppers."
+msgstr ""
+
+msgid "WooCommerce Action Scheduler was not detected. Please verify WooCommerce is active."
+msgstr ""
+
+msgid "WP-Cron is disabled: ensure your server cron triggers WordPress / Action Scheduler regularly."
+msgstr ""
+
+msgid "Trigger Background Run"
+msgstr ""
+
+msgid "Clear Completed History"
+msgstr ""
+
+msgid "The deletion queue is currently empty."
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Attempts"
+msgstr ""
+
+msgid "Last Updated (UTC)"
+msgstr ""
+
+msgid "Details / Action"
+msgstr ""
+
+msgid "Cancel & Restore Visibility"
+msgstr ""
+
+msgid "Retry After Review"
+msgstr ""
+
+msgid "Queue disabled; create a new job after review to continue."
+msgstr ""
+
+msgid "The deletion queue is disabled."
+msgstr ""
+
+msgid "The default product category cannot be deleted."
+msgstr ""
+
+msgid "Product category not found."
+msgstr ""
+
+msgid "A deletion job already exists for this category. Please review the Delete Queue."
+msgstr ""
+
+msgid "Could not schedule background job. Please ensure WooCommerce Action Scheduler is active."
+msgstr ""
+
+msgid "Could not save queue job."
+msgstr ""
+
+msgid "Queue for Safe Delete"
+msgstr ""
+
+msgid "Previous worker was interrupted. Partial changes are possible; please review before retrying."
+msgstr ""
+
+msgid "Category is already missing. Please verify whether dependent hooks completed."
+msgstr ""
+
+msgid "Category changed after queueing; automatic deletion aborted for safety."
+msgstr ""
+
+msgid "Category is now the default product category and cannot be deleted."
+msgstr ""
+
+msgid "Queue disabled before deletion."
+msgstr ""
+
+msgid "WordPress did not confirm deletion."
+msgstr ""
+
+msgid "Source deletion could not be verified."
+msgstr ""
+
+msgid "Deletion process interrupted"
+msgstr ""
+
+msgid "Delete Queue: %s"
+msgstr ""
+
+msgid "%d category is queued for background deletion and hidden from the storefront."
+msgid_plural "%d categories are queued for background deletion and hidden from the storefront."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Open Delete Queue"
+msgstr ""
+
+msgid "Scheduling failed. Please verify WooCommerce Action Scheduler."
+msgstr ""
+
+msgid "Category identity could not be verified or category was already removed."
+msgstr ""
+
+msgid "This job cannot be modified in its current state."
+msgstr ""
+
+msgid "Job changed concurrently. Please reload and try again."
+msgstr ""
+
+msgid "Category data could not be loaded. Please try again."
+msgstr ""
+
+msgid "Category not found."
+msgstr ""
+
+msgid "Category or products are missing."
+msgstr ""
+
+msgid "Target category or products are missing."
+msgstr ""
+
+msgid "Target category not found."
+msgstr ""
+
+msgid "Product assignments could not be read."
+msgstr ""
+
+msgid "Nothing selected."
+msgstr ""
+
+msgid "A selected category is missing. Please refresh."
+msgstr ""
+
+msgid "The reassignment target changed. Please preview again."
+msgstr ""
+
+msgid "Choose a valid reassignment category outside the accepted deletion set."
+msgstr ""
+
+msgid "Categories, children or assignments changed after preview. Please preview again."
+msgstr ""
+
+msgid "Could not save deletion progress. No further changes were made."
+msgstr ""
+
+msgid "Default product category cannot be deleted."
+msgstr ""
+
+msgid "Deletion could not be verified."
+msgstr ""
+
+msgid "Progress could not be saved. Stop and create a fresh preview."
+msgstr ""
+
+msgid "Source or target category is missing."
+msgstr ""
+
+msgid "Target category is invalid."
+msgstr ""
+
+msgid "Child move failed; source preserved."
+msgstr ""
+
+msgid "Source assignments changed or could not be verified."
+msgstr ""
+
+msgid "A category cannot be its own parent."
+msgstr ""
+
+msgid "Target lies beneath this category and would create a cycle."
+msgstr ""
+
+msgid "Target parent category is invalid."
+msgstr ""
+
+msgid "Please enter a category name."
+msgstr ""
+
+msgid "Category ID or name is missing."
+msgstr ""
+
+msgid "Category counts, rewrite rules, and suite cache refreshed."
+msgstr ""
+
+msgid "Refresh Display & Term Hooks"
+msgstr ""
+
+msgid "Recounts products, clears term caches, and re-fires edited_term hooks so categories or assignments imported via SQL appear cleanly on the storefront."
+msgstr ""
+
+msgid "Collapse Single-Child Chains"
+msgstr ""
+
+msgid "When category B has exactly one child category and zero directly assigned products, promotes its child to B’s parent and deletes B (A → B → C becomes A → C). Runs multiple passes automatically."
+msgstr ""
+
+msgid "Delete Empty Categories"
+msgstr ""
+
+msgid "Deletes categories with zero child categories and zero products across multiple passes until no empty branches remain. Always protects your default WooCommerce category."
+msgstr ""
+
+msgid "Normalize Slugs (Umlauts & Accents)"
+msgstr ""
+
+msgid "Properly decodes UTF-8 slugs and transliterates German umlauts (ä→ae, ö→oe, ü→ue, ß→ss) and accented characters into clean ASCII slugs while preserving uniqueness."
+msgstr ""
+
+msgid "Check & Repair Category Permalinks"
+msgstr ""
+
+msgid "Preview malformed or duplicate category slugs. Healthy unique slugs stay unchanged. Repairs require confirmation; hierarchy and route problems are reported for review."
+msgstr ""
+
+msgid "Check & Repair Product Permalinks"
+msgstr ""
+
+msgid "Preview malformed or duplicate slugs for published, private, or scheduled products in the selected category scope. Draft and pending slugs stay unchanged. Product status and content are preserved."
+msgstr ""
+
+msgid "The selected scope no longer exists. Select a valid category."
+msgstr ""
+
+msgid "Invalid scope. Select a category or explicitly choose all categories."
+msgstr ""
+
+msgid "Unknown maintenance task."
+msgstr ""
+
+msgid "The maintenance scope changed. Stop and start a fresh job after reviewing the categories."
+msgstr ""
+
+msgid "This job was reset. Refresh its status before continuing."
+msgstr ""
+
+msgid "The maintenance job changed. Refresh its status before continuing."
+msgstr ""
+
+msgid "Reset could not be saved."
+msgstr ""
+
+msgid "No compatible job found. Reset and start the task again."
+msgstr ""
+
+msgid "Progress could not be saved. Stop and review the job."
+msgstr ""
+
+msgid "Category recount failed."
+msgstr ""
+
+msgid "Child move could not be verified; source preserved."
+msgstr ""
+
+msgid "The child was moved, but the source could not be safely deleted. Review the partial change."
+msgstr ""
+
+msgid "Category assignments or children could not be read."
+msgstr ""
+
+msgid "Category changes could not be verified."
+msgstr ""
+
+msgid "Another operation is running. Please retry after it finishes."
+msgstr ""
+
+msgid "Could not save the preview. Please try again."
+msgstr ""
+
+msgid "Please create a fresh preview before applying changes."
+msgstr ""
+
+msgid "The preview expired or belongs to another user. Please preview again."
+msgstr ""
+
+msgid "A selected category is missing or could not be read."
+msgstr ""
+
+msgid "Target assignment failed; the source was preserved."
+msgstr ""
+
+msgid "Target assignment could not be verified; the source was preserved."
+msgstr ""
+
+msgid "Source unlink failed. Both categories may remain assigned."
+msgstr ""
+
+msgid "The transfer could not be verified. Please refresh before continuing."
+msgstr ""
+
+msgid "Permalink records could not be read. No repairs were started."
+msgstr ""
+
+msgid "Duplicate or invalid database identities need manual review."
+msgstr ""
+
+msgid "The category path is cyclic, missing a parent, or too deep. Review it manually."
+msgstr ""
+
+msgid "An ancestor slug needs repair first. Create a new preview afterward."
+msgstr ""
+
+msgid "Permalink routing is unavailable. Review the site settings manually."
+msgstr ""
+
+msgid "Permalink settings could not be read."
+msgstr ""
+
+msgid "A permalink record changed or could not be read."
+msgstr ""
+
+msgid "The permalink route cannot be verified. Review rewrite settings or permalink filters manually."
+msgstr ""
+
+msgid "The resulting URL has an invalid path. Review it manually."
+msgstr ""
+
+msgid "A unique replacement slug could not be verified."
+msgstr ""
+
+msgid "This slug matches a reserved feed or embed endpoint. Review its routing manually; no automatic rename is proposed."
+msgstr ""
+
+msgid "An ancestor has a proposed repair. Check this category again after that repair."
+msgstr ""
+
+msgid "This record changed during the scan. Create a fresh preview."
+msgstr ""
+
+msgid "An assigned category has an invalid path. Review it manually."
+msgstr ""
+
+msgid "The proposed URL cannot be verified independently of custom routing. Review it manually."
+msgstr ""
+
+msgid "The lowest ID keeps each duplicate slug. Later duplicates receive unique slugs, even when their hierarchical URLs differ. Category repairs can also change descendant URLs. Draft and pending product slugs are not repaired. This checks stored routes, not HTTP availability."
+msgstr ""
+
+msgid "The reviewed scope changed. Create a fresh preview."
+msgstr ""
+
+msgid "A reviewed record or duplicate changed. Create a fresh preview."
+msgstr ""
+
+msgid "A reviewed category path changed. Create a fresh preview."
+msgstr ""
+
+msgid "The affected descendant URLs changed. Create a fresh preview."
+msgstr ""
+
+msgid "The proposed slug is now in use. Create a fresh preview."
+msgstr ""
+
+msgid "Preview the exact permalink repairs and confirm them before starting."
+msgstr ""
+
+msgid "The preview scope changed or was already used. Create a fresh preview."
+msgstr ""
+
+msgid "Permalink settings changed. Create a fresh preview."
+msgstr ""
+
+msgid "The current URL or record changed. Create a fresh preview."
+msgstr ""
+
+msgid "The permalink change could not be verified. Partial changes are possible; review this record before retrying."
+msgstr ""
+
+msgid "Category images could not be read. Please try again."
+msgstr ""
+
+msgid "Invalid search mode."
+msgstr ""
+
+msgid "Image search failed. Please try again."
+msgstr ""
+
+msgid "Only existing product categories can be changed."
+msgstr ""
+
+msgid "Image or target categories are missing."
+msgstr ""
+
+msgid "Selected image (ID %d) does not exist."
+msgstr ""
+
+msgid "The thumbnail request changed. Please preview again."
+msgstr ""
+
+msgid "A thumbnail changed after preview. Please preview again."
+msgstr ""
+
+msgid "Thumbnail change failed or conflicted. Refresh before retrying."
+msgstr ""
+
+msgid "Progress could not be saved. Refresh before retrying."
+msgstr ""
+
+msgid "Category Manager & Maintenance Suite for WooCommerce requires WooCommerce to be installed and active."
+msgstr ""
