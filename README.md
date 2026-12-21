@@ -1,6 +1,6 @@
 # Category Manager & Maintenance Suite for WooCommerce
 
-**Version 1.2.0 · Webdesign Geppert**
+**Version 1.2.2 · Webdesign Geppert**
 
 ## What is this plugin?
 
@@ -49,8 +49,12 @@ The former maintenance action that removed products from non-leaf categories has
 
 ## Release and support
 
-Version 1.2.1 is based on the 1.2.0 feature release, with WordPress.org submission preparation.
+Version 1.2.2 aligns the package and translations with its WordPress.org submission name.
 
-[Report an issue](https://github.com/MarcGeppert/wdg-category-manager-suite/issues). Do not post passwords or customer data.
+[Report an issue](https://github.com/MarcGeppert/category-manager-maintenance-suite-for-woocommerce/issues). Do not post passwords or customer data.
 
 Licensed under GPL-2.0-or-later; see [LICENSE](LICENSE). WordPress.org contributor: [geppert](https://profiles.wordpress.org/geppert/).
+
+## Updating an older GitHub installation
+
+Deactivate the old `wdg-category-manager-suite` copy before activating this package. Its folder is now `category-manager-maintenance-suite-for-woocommerce`. Never activate both copies together. Internal settings, database identifiers and hooks are preserved; keep the previous ZIP for rollback.

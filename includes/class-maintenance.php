@@ -59,7 +59,7 @@ final class WDG_CMS_Maintenance {
 	private static function guard() {
 		check_ajax_referer( 'wdg_cms_nonce', 'nonce' );
 		if ( ! wdg_cms_user_can_manage() ) {
-			wp_send_json_error( array( 'msg' => __( 'Insufficient permissions.', 'wdg-category-manager-suite' ) ), 403 );
+			wp_send_json_error( array( 'msg' => __( 'Insufficient permissions.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 403 );
 		}
 	}
 
@@ -73,7 +73,7 @@ final class WDG_CMS_Maintenance {
 		try {
 			return WDG_CMS_Tree_Service::get_data( $include_descriptions );
 		} catch ( Throwable $error ) {
-			return new WP_Error( 'tree', __( 'Category data could not be loaded. Please try again.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'tree', __( 'Category data could not be loaded. Please try again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 	}
 
@@ -85,28 +85,28 @@ final class WDG_CMS_Maintenance {
 	public static function get_definitions() {
 		return array(
 			'resave'             => array(
-				'title' => __( 'Refresh Display & Term Hooks', 'wdg-category-manager-suite' ),
-				'desc'  => __( 'Recounts products, clears term caches, and re-fires edited_term hooks so categories or assignments imported via SQL appear cleanly on the storefront.', 'wdg-category-manager-suite' ),
+				'title' => __( 'Refresh Display & Term Hooks', 'category-manager-maintenance-suite-for-woocommerce' ),
+				'desc'  => __( 'Recounts products, clears term caches, and re-fires edited_term hooks so categories or assignments imported via SQL appear cleanly on the storefront.', 'category-manager-maintenance-suite-for-woocommerce' ),
 			),
 			'collapse'           => array(
-				'title' => __( 'Collapse Single-Child Chains', 'wdg-category-manager-suite' ),
-				'desc'  => __( 'When category B has exactly one child category and zero directly assigned products, promotes its child to B’s parent and deletes B (A → B → C becomes A → C). Runs multiple passes automatically.', 'wdg-category-manager-suite' ),
+				'title' => __( 'Collapse Single-Child Chains', 'category-manager-maintenance-suite-for-woocommerce' ),
+				'desc'  => __( 'When category B has exactly one child category and zero directly assigned products, promotes its child to B’s parent and deletes B (A → B → C becomes A → C). Runs multiple passes automatically.', 'category-manager-maintenance-suite-for-woocommerce' ),
 			),
 			'empty'              => array(
-				'title' => __( 'Delete Empty Categories', 'wdg-category-manager-suite' ),
-				'desc'  => __( 'Deletes categories with zero child categories and zero products across multiple passes until no empty branches remain. Always protects your default WooCommerce category.', 'wdg-category-manager-suite' ),
+				'title' => __( 'Delete Empty Categories', 'category-manager-maintenance-suite-for-woocommerce' ),
+				'desc'  => __( 'Deletes categories with zero child categories and zero products across multiple passes until no empty branches remain. Always protects your default WooCommerce category.', 'category-manager-maintenance-suite-for-woocommerce' ),
 			),
 			'slugs'              => array(
-				'title' => __( 'Normalize Slugs (Umlauts & Accents)', 'wdg-category-manager-suite' ),
-				'desc'  => __( 'Properly decodes UTF-8 slugs and transliterates German umlauts (ä→ae, ö→oe, ü→ue, ß→ss) and accented characters into clean ASCII slugs while preserving uniqueness.', 'wdg-category-manager-suite' ),
+				'title' => __( 'Normalize Slugs (Umlauts & Accents)', 'category-manager-maintenance-suite-for-woocommerce' ),
+				'desc'  => __( 'Properly decodes UTF-8 slugs and transliterates German umlauts (ä→ae, ö→oe, ü→ue, ß→ss) and accented characters into clean ASCII slugs while preserving uniqueness.', 'category-manager-maintenance-suite-for-woocommerce' ),
 			),
 			'permalinks'         => array(
-				'title' => __( 'Check & Repair Category Permalinks', 'wdg-category-manager-suite' ),
-				'desc'  => __( 'Preview malformed or duplicate category slugs. Healthy unique slugs stay unchanged. Repairs require confirmation; hierarchy and route problems are reported for review.', 'wdg-category-manager-suite' ),
+				'title' => __( 'Check & Repair Category Permalinks', 'category-manager-maintenance-suite-for-woocommerce' ),
+				'desc'  => __( 'Preview malformed or duplicate category slugs. Healthy unique slugs stay unchanged. Repairs require confirmation; hierarchy and route problems are reported for review.', 'category-manager-maintenance-suite-for-woocommerce' ),
 			),
 			'product_permalinks' => array(
-				'title' => __( 'Check & Repair Product Permalinks', 'wdg-category-manager-suite' ),
-				'desc'  => __( 'Preview malformed or duplicate slugs for published, private, or scheduled products in the selected category scope. Draft and pending slugs stay unchanged. Product status and content are preserved.', 'wdg-category-manager-suite' ),
+				'title' => __( 'Check & Repair Product Permalinks', 'category-manager-maintenance-suite-for-woocommerce' ),
+				'desc'  => __( 'Preview malformed or duplicate slugs for published, private, or scheduled products in the selected category scope. Draft and pending slugs stay unchanged. Product status and content are preserved.', 'category-manager-maintenance-suite-for-woocommerce' ),
 			),
 		);
 	}
@@ -142,7 +142,7 @@ final class WDG_CMS_Maintenance {
 		if ( $scope_root > 0 ) {
 			$root = get_term( $scope_root, 'product_cat' );
 			if ( ! $root || is_wp_error( $root ) ) {
-				return new WP_Error( 'scope', __( 'The selected scope no longer exists. Select a valid category.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'scope', __( 'The selected scope no longer exists. Select a valid category.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		}
 		$data = self::tree_data( false );
@@ -153,7 +153,7 @@ final class WDG_CMS_Maintenance {
 			return WDG_CMS_Tree_Service::get_descendants( $scope_root, true );
 		}
 		if ( $scope_root > 0 ) {
-			return new WP_Error( 'scope', __( 'The selected scope no longer exists. Select a valid category.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'scope', __( 'The selected scope no longer exists. Select a valid category.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$ids = array_keys( $data['terms'] );
 		sort( $ids, SORT_NUMERIC );
@@ -210,7 +210,7 @@ final class WDG_CMS_Maintenance {
 			)
 		);
 		if ( ! empty( $wpdb->last_error ) || ! is_array( $rows ) ) {
-			return new WP_Error( 'read', __( 'Product assignments could not be read.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'read', __( 'Product assignments could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$has_obj = array();
 		foreach ( $rows as $tid ) {
@@ -245,7 +245,7 @@ final class WDG_CMS_Maintenance {
 			)
 		);
 		if ( ! empty( $wpdb->last_error ) || ! is_array( $rows ) ) {
-			return new WP_Error( 'read', __( 'Product assignments could not be read.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'read', __( 'Product assignments could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		return array_fill_keys( array_map( 'intval', $rows ), true );
 	}
@@ -282,7 +282,7 @@ final class WDG_CMS_Maintenance {
 	public static function ajax_preview() {
 		self::guard();
 		if ( ! self::valid_scope_input() ) {
-			WDG_CMS_Operation::respond( new WP_Error( 'scope', __( 'Invalid scope. Select a category or explicitly choose all categories.', 'wdg-category-manager-suite' ) ) );
+			WDG_CMS_Operation::respond( new WP_Error( 'scope', __( 'Invalid scope. Select a category or explicitly choose all categories.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in self::guard().
 		$task = isset( $_POST['task'] ) ? sanitize_key( wp_unslash( $_POST['task'] ) ) : '';
@@ -290,7 +290,7 @@ final class WDG_CMS_Maintenance {
 		$scope_root = isset( $_POST['scope_root'] ) ? absint( wp_unslash( $_POST['scope_root'] ) ) : 0;
 
 		if ( ! in_array( $task, self::$tasks, true ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Unknown maintenance task.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Unknown maintenance task.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 
 		if ( in_array( $task, array( 'permalinks', 'product_permalinks' ), true ) ) {
@@ -435,20 +435,20 @@ final class WDG_CMS_Maintenance {
 		$seen  = array();
 		while ( $id > 0 ) {
 			if ( isset( $seen[ $id ] ) || ! isset( $state['identities'][ $id ] ) ) {
-				return new WP_Error( 'changed', __( 'The maintenance scope changed. Stop and start a fresh job after reviewing the categories.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'changed', __( 'The maintenance scope changed. Stop and start a fresh job after reviewing the categories.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			$seen[ $id ]      = true;
 			$wpdb->last_error = '';
 			$term             = get_term( $id, 'product_cat' );
 			if ( $wpdb->last_error || ! $term || is_wp_error( $term ) || self::identity( $term ) !== $state['identities'][ $id ] ) {
-				return new WP_Error( 'changed', __( 'The maintenance scope changed. Stop and start a fresh job after reviewing the categories.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'changed', __( 'The maintenance scope changed. Stop and start a fresh job after reviewing the categories.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			if ( $scope > 0 && $id === $scope ) {
 				return true;
 			}
 			$id = (int) $term->parent;
 		}
-		return 0 === $scope ? true : new WP_Error( 'scope', __( 'The selected scope no longer exists. Select a valid category.', 'wdg-category-manager-suite' ) );
+		return 0 === $scope ? true : new WP_Error( 'scope', __( 'The selected scope no longer exists. Select a valid category.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 	}
 
 	/** All task mutations share a DB connection lock; a stale browser cannot address a new job. */
@@ -457,7 +457,7 @@ final class WDG_CMS_Maintenance {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in self::guard().
 		$task = isset( $_POST['task'] ) ? sanitize_key( wp_unslash( $_POST['task'] ) ) : '';
 		if ( ! in_array( $task, self::$tasks, true ) ) {
-			WDG_CMS_Operation::respond( new WP_Error( 'task', __( 'Unknown maintenance task.', 'wdg-category-manager-suite' ) ) );
+			WDG_CMS_Operation::respond( new WP_Error( 'task', __( 'Unknown maintenance task.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		$lock = WDG_CMS_Operation::lock( 'catalogue' );
 		if ( is_wp_error( $lock ) ) {
@@ -481,21 +481,21 @@ final class WDG_CMS_Maintenance {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in mutate() via self::guard().
 		$generation = isset( $_POST['job'] ) ? sanitize_text_field( wp_unslash( $_POST['job'] ) ) : '';
 		if ( ! is_array( $state ) && '' !== $generation ) {
-			return new WP_Error( 'stale', __( 'This job was reset. Refresh its status before continuing.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'stale', __( 'This job was reset. Refresh its status before continuing.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		if ( is_array( $state ) && $generation !== ( $state['job'] ?? '' ) ) {
-			return new WP_Error( 'stale', __( 'The maintenance job changed. Refresh its status before continuing.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'stale', __( 'The maintenance job changed. Refresh its status before continuing.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		if ( 'reset' === $action ) {
 			delete_option( self::state_key( $task ) );
 			if ( null !== get_option( self::state_key( $task ), null ) ) {
-				return new WP_Error( 'storage', __( 'Reset could not be saved.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'storage', __( 'Reset could not be saved.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			return array( 'reset' => $task );
 		}
 		if ( 'start' === $action ) {
 			if ( ! self::valid_scope_input() ) {
-				return new WP_Error( 'scope', __( 'Invalid scope. Select a category or explicitly choose all categories.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'scope', __( 'Invalid scope. Select a category or explicitly choose all categories.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in mutate() via self::guard().
 			$scope = isset( $_POST['scope_root'] ) ? absint( wp_unslash( $_POST['scope_root'] ) ) : 0;
@@ -532,7 +532,7 @@ final class WDG_CMS_Maintenance {
 			);
 		} else {
 			if ( ! is_array( $state ) || empty( $state['job'] ) || ! isset( $state['accepted_ids'], $state['identities'] ) ) {
-				return new WP_Error( 'job', __( 'No compatible job found. Reset and start the task again.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'job', __( 'No compatible job found. Reset and start the task again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			if ( 'running' !== $state['status'] ) {
 				return self::public_state( $state );
@@ -585,7 +585,7 @@ final class WDG_CMS_Maintenance {
 
 		update_option( self::state_key( $task ), $state, false );
 		if ( get_option( self::state_key( $task ), null ) !== $state ) {
-			return new WP_Error( 'storage', __( 'Progress could not be saved. Stop and review the job.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'storage', __( 'Progress could not be saved. Stop and review the job.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		if ( 'done' === $state['status'] ) {
 			update_option( self::lastrun_key( $task ), current_time( 'mysql' ), false );
@@ -654,7 +654,7 @@ final class WDG_CMS_Maintenance {
 		$wpdb->last_error = '';
 		wp_update_term_count_now( array( (int) $t->term_taxonomy_id ), 'product_cat' );
 		if ( $wpdb->last_error ) {
-			$state['errors'][] = __( 'Category recount failed.', 'wdg-category-manager-suite' );
+			$state['errors'][] = __( 'Category recount failed.', 'category-manager-maintenance-suite-for-woocommerce' );
 			return;
 		}
 		clean_term_cache( array( $id ), 'product_cat' );
@@ -689,7 +689,7 @@ final class WDG_CMS_Maintenance {
 		}
 		$products = self::direct_product_count( $id );
 		if ( PHP_INT_MAX === $products ) {
-			$state['errors'][] = __( 'Product assignments could not be read.', 'wdg-category-manager-suite' );
+			$state['errors'][] = __( 'Product assignments could not be read.', 'category-manager-maintenance-suite-for-woocommerce' );
 			return;
 		}
 		if ( 1 !== count( $children ) || $products > 0 ) {
@@ -705,7 +705,7 @@ final class WDG_CMS_Maintenance {
 		wp_cache_delete( $children[0], 'terms' );
 		$child = get_term( $children[0], 'product_cat' );
 		if ( is_wp_error( $r ) || ! $r || ! $child || is_wp_error( $child ) || (int) $child->parent !== (int) $term->parent ) {
-			$state['errors'][] = __( 'Child move could not be verified; source preserved.', 'wdg-category-manager-suite' );
+			$state['errors'][] = __( 'Child move could not be verified; source preserved.', 'category-manager-maintenance-suite-for-woocommerce' );
 			return;
 		}
 		// Refresh the full child identity (including slug in case WP auto-deduplicated it on promotion).
@@ -715,11 +715,11 @@ final class WDG_CMS_Maintenance {
 		$child_count     = self::db_child_cat_count( $id );
 		$object_count    = self::db_object_count( $id );
 		if ( $child_count > 0 || $object_count > 0 ) {
-			$state['errors'][] = __( 'The child was moved, but the source could not be safely deleted. Review the partial change.', 'wdg-category-manager-suite' );
+			$state['errors'][] = __( 'The child was moved, but the source could not be safely deleted. Review the partial change.', 'category-manager-maintenance-suite-for-woocommerce' );
 			return;
 		}
 		if ( ! self::delete_verified( $id ) ) {
-			$state['errors'][] = __( 'The child was moved, but the source could not be safely deleted. Review the partial change.', 'wdg-category-manager-suite' );
+			$state['errors'][] = __( 'The child was moved, but the source could not be safely deleted. Review the partial change.', 'category-manager-maintenance-suite-for-woocommerce' );
 		}
 	}
 
@@ -736,7 +736,7 @@ final class WDG_CMS_Maintenance {
 		$children = self::db_child_cat_count( $id );
 		$objects  = self::db_object_count( $id );
 		if ( PHP_INT_MAX === $children || PHP_INT_MAX === $objects ) {
-			$state['errors'][] = __( 'Category assignments or children could not be read.', 'wdg-category-manager-suite' );
+			$state['errors'][] = __( 'Category assignments or children could not be read.', 'category-manager-maintenance-suite-for-woocommerce' );
 			return;
 		}
 		if ( $children > 0 || $objects > 0 ) {
@@ -750,7 +750,7 @@ final class WDG_CMS_Maintenance {
 			++$state['changed'];
 			$state['_dirty'] = true;
 		} else {
-			$state['errors'][] = __( 'Source deletion could not be verified.', 'wdg-category-manager-suite' );
+			$state['errors'][] = __( 'Source deletion could not be verified.', 'category-manager-maintenance-suite-for-woocommerce' );
 		}
 	}
 
@@ -789,7 +789,7 @@ final class WDG_CMS_Maintenance {
 			++$state['changed'];
 			$state['identities'][ $id ] = self::identity( $actual );
 		} else {
-			$state['errors'][] = __( 'Category changes could not be verified.', 'wdg-category-manager-suite' );
+			$state['errors'][] = __( 'Category changes could not be verified.', 'category-manager-maintenance-suite-for-woocommerce' );
 		}
 	}
 

@@ -118,13 +118,13 @@ final class WDG_CMS_Permalink_Repair {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 		if ( $wpdb->last_error || ! is_array( $rows ) ) {
-			return self::error( __( 'Permalink records could not be read. No repairs were started.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'Permalink records could not be read. No repairs were started.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$out = array();
 		foreach ( $rows as $row ) {
 			$id = (int) ( 'product' === $kind ? $row['ID'] : $row['term_id'] );
 			if ( $id < 1 || isset( $out[ $id ] ) ) {
-				return self::error( __( 'Duplicate or invalid database identities need manual review.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'Duplicate or invalid database identities need manual review.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			$out[ $id ] = self::record( $row, $kind );
 		}
@@ -193,10 +193,10 @@ final class WDG_CMS_Permalink_Repair {
 		$first = $id;
 		while ( $id ) {
 			if ( $id < 0 || ! isset( $categories[ $id ] ) || isset( $out[ $id ] ) || count( $out ) >= 100 ) {
-				return self::error( __( 'The category path is cyclic, missing a parent, or too deep. Review it manually.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'The category path is cyclic, missing a parent, or too deep. Review it manually.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			if ( $id !== $first && ! self::valid_slug( $categories[ $id ]['slug'] ) ) {
-				return self::error( __( 'An ancestor slug needs repair first. Create a new preview afterward.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'An ancestor slug needs repair first. Create a new preview afterward.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			$out[ $id ] = $categories[ $id ];
 			$id         = (int) $categories[ $id ]['parent'];
@@ -209,7 +209,7 @@ final class WDG_CMS_Permalink_Repair {
 			return array_keys( $categories );
 		}
 		if ( ! isset( $categories[ $scope ] ) ) {
-			return self::error( __( 'The selected scope no longer exists. Select a valid category.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'The selected scope no longer exists. Select a valid category.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$children = null !== $children_map ? $children_map : self::build_children_map( $categories );
 		$queue    = array( $scope );
@@ -249,7 +249,7 @@ final class WDG_CMS_Permalink_Repair {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 		$found = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id IN ({$marks})", $ttids ) );
 		if ( $wpdb->last_error || ! is_array( $found ) ) {
-			return self::error( __( 'Product assignments could not be read.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'Product assignments could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$record_set = array_fill_keys( array_keys( $records ), true );
 		$scoped     = array();
@@ -266,14 +266,14 @@ final class WDG_CMS_Permalink_Repair {
 		$taxonomy = get_taxonomy( 'product_cat' );
 		global $wp_rewrite, $wpdb;
 		if ( ! $taxonomy || ! $wp_rewrite ) {
-			return self::error( __( 'Permalink routing is unavailable. Review the site settings manually.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'Permalink routing is unavailable. Review the site settings manually.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$options = array();
 		foreach ( array( 'permalink_structure', 'woocommerce_permalinks', 'woocommerce_shop_page_id' ) as $key ) {
 			$wpdb->last_error = '';
 			$options[ $key ]  = get_option( $key );
 			if ( $wpdb->last_error ) {
-				return self::error( __( 'Permalink settings could not be read.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'Permalink settings could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		}
 		return array(
@@ -341,7 +341,7 @@ final class WDG_CMS_Permalink_Repair {
 			$object = get_term( $id, 'product_cat' );
 		}
 		return $wpdb->last_error || ! $object || is_wp_error( $object )
-			? self::error( __( 'A permalink record changed or could not be read.', 'wdg-category-manager-suite' ) )
+			? self::error( __( 'A permalink record changed or could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) )
 			: $object;
 	}
 
@@ -350,10 +350,10 @@ final class WDG_CMS_Permalink_Repair {
 		$wpdb->last_error = '';
 		$url              = 'product' === $kind ? get_permalink( $object ) : get_term_link( $object, 'product_cat' );
 		if ( $wpdb->last_error || is_wp_error( $url ) || ! is_string( $url ) || '' === $url || ! in_array( wp_parse_url( $url, PHP_URL_SCHEME ), array( 'http', 'https' ), true ) || wp_parse_url( $url, PHP_URL_HOST ) !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
-			return self::error( __( 'The permalink route cannot be verified. Review rewrite settings or permalink filters manually.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'The permalink route cannot be verified. Review rewrite settings or permalink filters manually.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		if ( ! $allow_broken && ( wp_parse_url( $url, PHP_URL_FRAGMENT ) || preg_match( '/[\x00-\x20\x7f\\\\]|(?:^|\/)\.{1,2}(?:\/|$)/u', rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ) ) ) ) {
-			return self::error( __( 'The resulting URL has an invalid path. Review it manually.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'The resulting URL has an invalid path. Review it manually.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		return $url;
 	}
@@ -373,7 +373,7 @@ final class WDG_CMS_Permalink_Repair {
 			? wp_unique_post_slug( $base, $r['id'], $r['status'], 'product', $r['parent'] )
 			: wp_unique_term_slug( $base, $object );
 		if ( $wpdb->last_error || ! is_string( $slug ) || ! self::valid_slug( $slug ) || isset( $occupied[ self::slug_key( $slug ) ] ) ) {
-			return self::error( __( 'A unique replacement slug could not be verified.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'A unique replacement slug could not be verified.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		return $slug;
 	}
@@ -456,7 +456,7 @@ final class WDG_CMS_Permalink_Repair {
 			$duplicate = count( $peers ) > 1 && $id !== $peers[0];
 			if ( self::valid_slug( $r['slug'] ) && ! $duplicate ) {
 				if ( in_array( self::slug_key( $r['slug'] ), $reserved_endpoints, true ) ) {
-					$add_diagnostic( $id, __( 'This slug matches a reserved feed or embed endpoint. Review its routing manually; no automatic rename is proposed.', 'wdg-category-manager-suite' ) );
+					$add_diagnostic( $id, __( 'This slug matches a reserved feed or embed endpoint. Review its routing manually; no automatic rename is proposed.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				}
 				continue;
 			}
@@ -465,7 +465,7 @@ final class WDG_CMS_Permalink_Repair {
 				continue;
 			}
 			if ( 'category' === $kind && array_intersect( array_keys( $rows ), array_diff( array_keys( $path ), array( $id ) ) ) ) {
-				$add_diagnostic( $id, __( 'An ancestor has a proposed repair. Check this category again after that repair.', 'wdg-category-manager-suite' ) );
+				$add_diagnostic( $id, __( 'An ancestor has a proposed repair. Check this category again after that repair.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				continue;
 			}
 			$object = self::object( $id, $kind );
@@ -474,7 +474,7 @@ final class WDG_CMS_Permalink_Repair {
 				continue;
 			}
 			if ( self::record( $object, $kind ) !== $r ) {
-				$add_diagnostic( $id, __( 'This record changed during the scan. Create a fresh preview.', 'wdg-category-manager-suite' ) );
+				$add_diagnostic( $id, __( 'This record changed during the scan. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				continue;
 			}
 			if ( 'product' === $kind ) {
@@ -482,7 +482,7 @@ final class WDG_CMS_Permalink_Repair {
 				$wpdb->last_error = '';
 				$assigned         = wp_get_object_terms( $id, 'product_cat', array( 'fields' => 'ids' ) );
 				if ( $wpdb->last_error || is_wp_error( $assigned ) || ! is_array( $assigned ) ) {
-					$add_diagnostic( $id, __( 'Product assignments could not be read.', 'wdg-category-manager-suite' ) );
+					$add_diagnostic( $id, __( 'Product assignments could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 					continue;
 				}
 				$bad_path = false;
@@ -495,7 +495,7 @@ final class WDG_CMS_Permalink_Repair {
 					$path += $extra_path;
 				}
 				if ( $bad_path ) {
-					$add_diagnostic( $id, __( 'An assigned category has an invalid path. Review it manually.', 'wdg-category-manager-suite' ) );
+					$add_diagnostic( $id, __( 'An assigned category has an invalid path. Review it manually.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 					continue;
 				}
 			}
@@ -513,7 +513,7 @@ final class WDG_CMS_Permalink_Repair {
 			}
 			$after = self::url( $changed, $kind );
 			if ( is_wp_error( $before ) || is_wp_error( $after ) || ( $before === $after && ! empty( $context['options']['permalink_structure'] ) && ! ( 'product' === $kind && self::plain_product_url( $before, $object ) ) ) ) {
-				$add_diagnostic( $id, __( 'The proposed URL cannot be verified independently of custom routing. Review it manually.', 'wdg-category-manager-suite' ) );
+				$add_diagnostic( $id, __( 'The proposed URL cannot be verified independently of custom routing. Review it manually.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				continue;
 			}
 			$descendants = 'category' === $kind ? array_values( array_diff( self::category_scope( $id, $categories, $children_map ), array( $id ) ) ) : array();
@@ -569,36 +569,36 @@ final class WDG_CMS_Permalink_Repair {
 			'skipped_nonpublic'     => $skipped,
 			'token'                 => $token,
 			'requires_confirmation' => true,
-			'policy'                => __( 'Published products (then lowest ID) keep each duplicate slug. Later duplicates receive unique slugs, even when their hierarchical URLs differ. Category repairs can also change descendant URLs. Draft and pending product slugs are not repaired. This checks stored routes, not HTTP availability.', 'wdg-category-manager-suite' ),
+			'policy'                => __( 'Published products (then lowest ID) keep each duplicate slug. Later duplicates receive unique slugs, even when their hierarchical URLs differ. Category repairs can also change descendant URLs. Draft and pending product slugs are not repaired. This checks stored routes, not HTTP availability.', 'category-manager-maintenance-suite-for-woocommerce' ),
 		);
 	}
 
 	private static function guard_row( $row, $review, $records, $categories, $scope_set, $slug_index, $children_map ) {
 		if ( ! isset( $scope_set[ $row['id'] ] ) ) {
-			return self::error( __( 'The reviewed scope changed. Create a fresh preview.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'The reviewed scope changed. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		foreach ( $row['guards'] as $id ) {
 			if ( ! isset( $records[ $id ], $review['expected'][ $id ] ) || $records[ $id ] !== $review['expected'][ $id ] ) {
-				return self::error( __( 'A reviewed record or duplicate changed. Create a fresh preview.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'A reviewed record or duplicate changed. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		}
 		foreach ( $row['category_guards'] as $id ) {
 			if ( ! isset( $categories[ $id ], $review['categories'][ $id ] ) || $categories[ $id ] !== $review['categories'][ $id ] ) {
-				return self::error( __( 'A reviewed category path changed. Create a fresh preview.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'A reviewed category path changed. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		}
 		if ( 'category' === $review['kind'] ) {
 			$descendants = array_values( array_diff( self::category_scope( $row['id'], $categories, $children_map ), array( $row['id'] ) ) );
 			sort( $descendants, SORT_NUMERIC );
 			if ( $descendants !== $row['descendants'] ) {
-				return self::error( __( 'The affected descendant URLs changed. Create a fresh preview.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'The affected descendant URLs changed. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		}
 		$after_key = self::slug_key( $row['after_slug'] );
 		if ( ! empty( $slug_index[ $after_key ] ) ) {
 			foreach ( array_keys( $slug_index[ $after_key ] ) as $owner_id ) {
 				if ( (int) $owner_id !== (int) $row['id'] ) {
-					return self::error( __( 'The proposed slug is now in use. Create a fresh preview.', 'wdg-category-manager-suite' ) );
+					return self::error( __( 'The proposed slug is now in use. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				}
 			}
 		}
@@ -613,11 +613,11 @@ final class WDG_CMS_Permalink_Repair {
 		$generation = is_scalar( $raw_job ) ? sanitize_text_field( (string) $raw_job ) : '';
 
 		if ( ( is_array( $state ) && $generation !== ( $state['job'] ?? '' ) ) || ( ! is_array( $state ) && '' !== $generation ) ) {
-			return self::error( __( 'The maintenance job changed. Refresh its status before continuing.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'The maintenance job changed. Refresh its status before continuing.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		if ( 'reset' === $action ) {
 			delete_option( $key );
-			return null === get_option( $key, null ) ? array( 'reset' => self::task( $kind ) ) : self::error( __( 'Reset could not be saved.', 'wdg-category-manager-suite' ) );
+			return null === get_option( $key, null ) ? array( 'reset' => self::task( $kind ) ) : self::error( __( 'Reset could not be saved.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 
 		$review_token = '';
@@ -634,14 +634,14 @@ final class WDG_CMS_Permalink_Repair {
 			$scope_str    = is_scalar( $raw_scope ) ? sanitize_text_field( (string) $raw_scope ) : null;
 
 			if ( '1' !== $confirm_val || '' === $review_token ) {
-				return self::error( __( 'Preview the exact permalink repairs and confirm them before starting.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'Preview the exact permalink repairs and confirm them before starting.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			$review = WDG_CMS_Operation::review( 'permalink_' . $kind, $review_token );
 			if ( is_wp_error( $review ) ) {
 				return $review;
 			}
 			if ( ! empty( $review['consumed'] ) || $review['kind'] !== $kind || null === $scope_str || (string) $review['scope'] !== $scope_str ) {
-				return self::error( __( 'The preview scope changed or was already used. Create a fresh preview.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'The preview scope changed or was already used. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			$state = array(
 				'task'       => self::task( $kind ),
@@ -657,19 +657,19 @@ final class WDG_CMS_Permalink_Repair {
 				'started'    => current_time( 'mysql' ),
 			);
 		} elseif ( ! is_array( $state ) || ! isset( $state['review'] ) ) {
-			return self::error( __( 'No compatible job found. Reset and start the task again.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'No compatible job found. Reset and start the task again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 
 		$review = $state['review'];
 		if ( $review['user'] !== get_current_user_id() || $review['expires'] < time() ) {
-			return self::error( __( 'The preview expired or belongs to another user. Please preview again.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'The preview expired or belongs to another user. Please preview again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$context = self::context();
 		if ( is_wp_error( $context ) ) {
 			return $context;
 		}
 		if ( $review['context'] !== $context ) {
-			return self::error( __( 'Permalink settings changed. Create a fresh preview.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'Permalink settings changed. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$categories = self::snapshot( 'category' );
 		if ( is_wp_error( $categories ) ) {
@@ -697,7 +697,7 @@ final class WDG_CMS_Permalink_Repair {
 			$consumed             = $review;
 			$consumed['consumed'] = true;
 			if ( ! WDG_CMS_Operation::save_review( 'permalink_' . $kind, $review_token, $consumed ) ) {
-				return self::error( __( 'Could not save the preview. Please try again.', 'wdg-category-manager-suite' ) );
+				return self::error( __( 'Could not save the preview. Please try again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		} elseif ( 'running' === $state['status'] ) {
 			$deadline = microtime( true ) + 8.0;
@@ -715,7 +715,7 @@ final class WDG_CMS_Permalink_Repair {
 					$object = self::object( $id, $kind );
 					$before = is_wp_error( $object ) ? $object : self::url( $object, $kind, true );
 					if ( is_wp_error( $before ) || $before !== $row['before_url'] || self::record( $object, $kind ) !== $records[ $id ] ) {
-						$state['errors'][] = __( 'The current URL or record changed. Create a fresh preview.', 'wdg-category-manager-suite' );
+						$state['errors'][] = __( 'The current URL or record changed. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' );
 						break;
 					}
 					global $wpdb;
@@ -724,7 +724,7 @@ final class WDG_CMS_Permalink_Repair {
 						? wp_unique_post_slug( $row['after_slug'], $id, $records[ $id ]['status'], 'product', $records[ $id ]['parent'] )
 						: wp_unique_term_slug( $row['after_slug'], $object );
 					if ( $wpdb->last_error || $unique !== $row['after_slug'] ) {
-						$state['errors'][] = __( 'The proposed slug is now in use. Create a fresh preview.', 'wdg-category-manager-suite' );
+						$state['errors'][] = __( 'The proposed slug is now in use. Create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' );
 						break;
 					}
 					$wpdb->last_error = '';
@@ -759,7 +759,7 @@ final class WDG_CMS_Permalink_Repair {
 						}
 					}
 					if ( is_wp_error( $result ) || ! $result || $write_error || ! $actual_record || $actual_record['slug'] !== $row['after_slug'] || is_wp_error( $actual_url ) || $actual_url !== $row['after_url'] || $protected_changed ) {
-						$state['errors'][] = __( 'The permalink change could not be verified. Partial changes are possible; review this record before retrying.', 'wdg-category-manager-suite' );
+						$state['errors'][] = __( 'The permalink change could not be verified. Partial changes are possible; review this record before retrying.', 'category-manager-maintenance-suite-for-woocommerce' );
 						break;
 					}
 
@@ -796,7 +796,7 @@ final class WDG_CMS_Permalink_Repair {
 		$state['review'] = $review;
 		update_option( $key, $state, false );
 		if ( get_option( $key, null ) !== $state ) {
-			return self::error( __( 'Progress could not be saved. Stop and review the job.', 'wdg-category-manager-suite' ) );
+			return self::error( __( 'Progress could not be saved. Stop and review the job.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		if ( 'done' === $state['status'] ) {
 			update_option( 'wdg_cms_mt_lastrun_' . self::task( $kind ), current_time( 'mysql' ), false );

@@ -90,11 +90,11 @@ final class WDG_CMS_Delete_Queue {
 	 */
 	public static function status_label( $status ) {
 		$labels = array(
-			'pending'   => __( 'Pending', 'wdg-category-manager-suite' ),
-			'running'   => __( 'Running', 'wdg-category-manager-suite' ),
-			'done'      => __( 'Done', 'wdg-category-manager-suite' ),
-			'failed'    => __( 'Failed', 'wdg-category-manager-suite' ),
-			'cancelled' => __( 'Cancelled', 'wdg-category-manager-suite' ),
+			'pending'   => __( 'Pending', 'category-manager-maintenance-suite-for-woocommerce' ),
+			'running'   => __( 'Running', 'category-manager-maintenance-suite-for-woocommerce' ),
+			'done'      => __( 'Done', 'category-manager-maintenance-suite-for-woocommerce' ),
+			'failed'    => __( 'Failed', 'category-manager-maintenance-suite-for-woocommerce' ),
+			'cancelled' => __( 'Cancelled', 'category-manager-maintenance-suite-for-woocommerce' ),
 		);
 		return $labels[ $status ] ?? (string) $status;
 	}
@@ -107,7 +107,7 @@ final class WDG_CMS_Delete_Queue {
 			$cancelled            = $job;
 			$cancelled['status']  = 'cancelled';
 			$cancelled['updated'] = time();
-			$cancelled['error']   = __( 'Queue disabled; create a new job after review to continue.', 'wdg-category-manager-suite' );
+			$cancelled['error']   = __( 'Queue disabled; create a new job after review to continue.', 'category-manager-maintenance-suite-for-woocommerce' );
 			self::change( $job, $cancelled );
 		}
 		self::sync_active_flag();
@@ -343,18 +343,18 @@ final class WDG_CMS_Delete_Queue {
 	 */
 	public static function enqueue( $id, $defer_side_effects = false ) {
 		if ( ! self::enabled() ) {
-			return new WP_Error( 'disabled', __( 'The deletion queue is disabled.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'disabled', __( 'The deletion queue is disabled.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$id = absint( $id );
 		if ( ! self::is_allowed( $id ) ) {
-			return new WP_Error( 'permission', __( 'Insufficient permissions.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'permission', __( 'Insufficient permissions.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		if ( wdg_cms_is_default_category( $id ) ) {
-			return new WP_Error( 'default', __( 'The default product category cannot be deleted.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'default', __( 'The default product category cannot be deleted.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$term = get_term( $id, 'product_cat' );
 		if ( ! $term || is_wp_error( $term ) ) {
-			return new WP_Error( 'missing', __( 'Product category not found.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'missing', __( 'Product category not found.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 
 		$old = self::load( $id );
@@ -362,7 +362,7 @@ final class WDG_CMS_Delete_Queue {
 			return $old;
 		}
 		if ( $old && ! in_array( $old['status'], array( 'cancelled', 'done' ), true ) ) {
-			return new WP_Error( 'review', __( 'A deletion job already exists for this category. Please review the Delete Queue.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'review', __( 'A deletion job already exists for this category. Please review the Delete Queue.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$version = WDG_CMS_Operation::term_version( $id );
 		if ( is_wp_error( $version ) ) {
@@ -370,10 +370,10 @@ final class WDG_CMS_Delete_Queue {
 		}
 		if ( $defer_side_effects ) {
 			if ( ! function_exists( 'as_schedule_single_action' ) || ! did_action( 'action_scheduler_init' ) ) {
-				return new WP_Error( 'scheduler', __( 'Could not schedule background job. Please ensure WooCommerce Action Scheduler is active.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'scheduler', __( 'Could not schedule background job. Please ensure WooCommerce Action Scheduler is active.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		} elseif ( ! self::schedule() ) {
-			return new WP_Error( 'scheduler', __( 'Could not schedule background job. Please ensure WooCommerce Action Scheduler is active.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'scheduler', __( 'Could not schedule background job. Please ensure WooCommerce Action Scheduler is active.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 
 		$url = get_term_link( $term );
@@ -415,7 +415,7 @@ final class WDG_CMS_Delete_Queue {
 		}
 		if ( ! $saved ) {
 			$existing = self::load( $id );
-			return $existing ?: new WP_Error( 'storage', __( 'Could not save queue job.', 'wdg-category-manager-suite' ) );
+			return $existing ?: new WP_Error( 'storage', __( 'Could not save queue job.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 
 		self::invalidate();
@@ -492,7 +492,7 @@ final class WDG_CMS_Delete_Queue {
 	 */
 	public static function register_bulk_action( $actions ) {
 		if ( self::is_allowed() ) {
-			$actions['wdg_cms_queue_delete'] = __( 'Queue for Safe Delete', 'wdg-category-manager-suite' );
+			$actions['wdg_cms_queue_delete'] = __( 'Queue for Safe Delete', 'category-manager-maintenance-suite-for-woocommerce' );
 		}
 		return $actions;
 	}
@@ -588,7 +588,7 @@ final class WDG_CMS_Delete_Queue {
 
 			foreach ( $jobs as $j ) {
 				if ( 'running' === $j['status'] ) {
-					self::fail( $j, __( 'Previous worker was interrupted. Partial changes are possible; please review before retrying.', 'wdg-category-manager-suite' ) );
+					self::fail( $j, __( 'Previous worker was interrupted. Partial changes are possible; please review before retrying.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				} elseif ( 'pending' === $j['status'] ) {
 					if ( ! $chosen ) {
 						$chosen = $j;
@@ -618,21 +618,21 @@ final class WDG_CMS_Delete_Queue {
 
 			$term = get_term( (int) $running['id'], 'product_cat' );
 			if ( ! $term || is_wp_error( $term ) ) {
-				self::fail( $running, __( 'Category is already missing. Please verify whether dependent hooks completed.', 'wdg-category-manager-suite' ) );
+				self::fail( $running, __( 'Category is already missing. Please verify whether dependent hooks completed.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				return;
 			}
 			$current_version = WDG_CMS_Operation::term_version( (int) $running['id'] );
 			if ( is_wp_error( $current_version ) || ! isset( $running['version'] ) || $current_version !== $running['version'] ) {
-				self::fail( $running, __( 'Category changed after queueing; automatic deletion aborted for safety.', 'wdg-category-manager-suite' ) );
+				self::fail( $running, __( 'Category changed after queueing; automatic deletion aborted for safety.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				return;
 			}
 			if ( wdg_cms_is_default_category( (int) $running['id'] ) ) {
-				self::fail( $running, __( 'Category is now the default product category and cannot be deleted.', 'wdg-category-manager-suite' ) );
+				self::fail( $running, __( 'Category is now the default product category and cannot be deleted.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				return;
 			}
 
 			if ( ! self::enabled() ) {
-				self::fail( $running, __( 'Queue disabled before deletion.', 'wdg-category-manager-suite' ) );
+				self::fail( $running, __( 'Queue disabled before deletion.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				return;
 			}
 
@@ -645,7 +645,7 @@ final class WDG_CMS_Delete_Queue {
 			}
 
 			if ( true !== $result || $wpdb->last_error ) {
-				self::fail( $running, is_wp_error( $result ) ? $result->get_error_message() : __( 'WordPress did not confirm deletion.', 'wdg-category-manager-suite' ) );
+				self::fail( $running, is_wp_error( $result ) ? $result->get_error_message() : __( 'WordPress did not confirm deletion.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				return;
 			}
 			// WordPress can return true even when its taxonomy-row DELETE failed.
@@ -654,7 +654,7 @@ final class WDG_CMS_Delete_Queue {
 			$wpdb->last_error = '';
 			$remaining        = get_term( (int) $running['id'], 'product_cat' );
 			if ( $wpdb->last_error || is_wp_error( $remaining ) || $remaining ) {
-				self::fail( $running, __( 'Source deletion could not be verified.', 'wdg-category-manager-suite' ) );
+				self::fail( $running, __( 'Source deletion could not be verified.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				return;
 			}
 
@@ -698,7 +698,7 @@ final class WDG_CMS_Delete_Queue {
 		}
 		self::$reserve = '';
 		$error         = error_get_last();
-		$msg           = __( 'Deletion process interrupted', 'wdg-category-manager-suite' ) . ( $error ? ': ' . $error['message'] : '.' );
+		$msg           = __( 'Deletion process interrupted', 'category-manager-maintenance-suite-for-woocommerce' ) . ( $error ? ': ' . $error['message'] : '.' );
 		self::fail( self::$active, $msg );
 	}
 
@@ -955,7 +955,7 @@ final class WDG_CMS_Delete_Queue {
 			$actions['wdg_cms_queue'] = '<a href="' . esc_url( $url ) . '">' . esc_html(
 				sprintf(
 					/* translators: %s: queue status */
-					__( 'Delete Queue: %s', 'wdg-category-manager-suite' ),
+					__( 'Delete Queue: %s', 'category-manager-maintenance-suite-for-woocommerce' ),
 					self::status_label( (string) $j['status'] )
 				)
 			) . '</a>';
@@ -987,12 +987,12 @@ final class WDG_CMS_Delete_Queue {
 					'%d category is queued for background deletion and hidden from the storefront.',
 					'%d categories are queued for background deletion and hidden from the storefront.',
 					count( $jobs ),
-					'wdg-category-manager-suite'
+					'category-manager-maintenance-suite-for-woocommerce'
 				),
 				count( $jobs )
 			)
 		);
-		echo ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Open Delete Queue', 'wdg-category-manager-suite' ) . '</a>';
+		echo ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Open Delete Queue', 'category-manager-maintenance-suite-for-woocommerce' ) . '</a>';
 		echo '</p></div>';
 	}
 
@@ -1001,7 +1001,7 @@ final class WDG_CMS_Delete_Queue {
 	 */
 	public static function control() {
 		if ( ! self::is_allowed() ) {
-			wp_die( esc_html__( 'Insufficient permissions.', 'wdg-category-manager-suite' ), 403 );
+			wp_die( esc_html__( 'Insufficient permissions.', 'category-manager-maintenance-suite-for-woocommerce' ), 403 );
 		}
 		check_admin_referer( 'wdg_cms_dq_control' );
 
@@ -1011,7 +1011,7 @@ final class WDG_CMS_Delete_Queue {
 
 		if ( 'wake' === $op ) {
 			if ( ! self::schedule() ) {
-				wp_die( esc_html__( 'Scheduling failed. Please verify WooCommerce Action Scheduler.', 'wdg-category-manager-suite' ) );
+				wp_die( esc_html__( 'Scheduling failed. Please verify WooCommerce Action Scheduler.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		} elseif ( 'clear_done' === $op ) {
 			global $wpdb;
@@ -1024,15 +1024,15 @@ final class WDG_CMS_Delete_Queue {
 				$new['status'] = 'cancelled';
 			} elseif ( 'retry' === $op && 'failed' === $old['status'] && self::is_allowed( $id ) ) {
 				if ( wdg_cms_is_default_category( $id ) ) {
-					wp_die( esc_html__( 'The default product category cannot be deleted.', 'wdg-category-manager-suite' ) );
+					wp_die( esc_html__( 'The default product category cannot be deleted.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				}
 				$term    = get_term( $id, 'product_cat' );
 				$version = WDG_CMS_Operation::term_version( $id );
 				if ( ! $term || is_wp_error( $term ) || is_wp_error( $version ) ) {
-					wp_die( esc_html__( 'Category identity could not be verified or category was already removed.', 'wdg-category-manager-suite' ) );
+					wp_die( esc_html__( 'Category identity could not be verified or category was already removed.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				}
 				if ( ! self::schedule() ) {
-					wp_die( esc_html__( 'Scheduling failed. Please verify WooCommerce Action Scheduler.', 'wdg-category-manager-suite' ) );
+					wp_die( esc_html__( 'Scheduling failed. Please verify WooCommerce Action Scheduler.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				}
 				// Re-snapshot the current category state after explicit administrator review so changed-category failures can be retried cleanly.
 				if ( ! isset( $old['version'] ) || $version !== $old['version'] ) {
@@ -1041,17 +1041,17 @@ final class WDG_CMS_Delete_Queue {
 					$new['name']          = (string) $term->name;
 					$new['slug']          = (string) $term->slug;
 					$new['url']           = is_wp_error( $url ) ? (string) ( $old['url'] ?? '' ) : (string) $url;
-					$new['review_note']   = __( 'Category state re-verified by administrator before retry.', 'wdg-category-manager-suite' );
+					$new['review_note']   = __( 'Category state re-verified by administrator before retry.', 'category-manager-maintenance-suite-for-woocommerce' );
 					$new['resnapshotted'] = time();
 				}
 				$new['status'] = 'pending';
 				$new['error']  = '';
 			} else {
-				wp_die( esc_html__( 'This job cannot be modified in its current state.', 'wdg-category-manager-suite' ) );
+				wp_die( esc_html__( 'This job cannot be modified in its current state.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			$new['updated'] = time();
 			if ( ! self::change( $old, $new ) ) {
-				wp_die( esc_html__( 'Job changed concurrently. Please reload and try again.', 'wdg-category-manager-suite' ) );
+				wp_die( esc_html__( 'Job changed concurrently. Please reload and try again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			self::invalidate();
 			if ( 'cancel' === $op ) {

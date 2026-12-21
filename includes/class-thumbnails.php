@@ -41,7 +41,7 @@ final class WDG_CMS_Thumbnails {
 	private static function guard() {
 		check_ajax_referer( 'wdg_cms_nonce', 'nonce' );
 		if ( ! wdg_cms_user_can_manage() ) {
-			wp_send_json_error( array( 'msg' => __( 'Insufficient permissions.', 'wdg-category-manager-suite' ) ), 403 );
+			wp_send_json_error( array( 'msg' => __( 'Insufficient permissions.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 403 );
 		}
 	}
 
@@ -54,7 +54,7 @@ final class WDG_CMS_Thumbnails {
 		try {
 			return WDG_CMS_Tree_Service::get_data( false );
 		} catch ( Throwable $error ) {
-			wp_send_json_error( array( 'msg' => __( 'Category data could not be loaded. Please try again.', 'wdg-category-manager-suite' ) ), 503 );
+			wp_send_json_error( array( 'msg' => __( 'Category data could not be loaded. Please try again.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 503 );
 		}
 	}
 
@@ -82,7 +82,7 @@ final class WDG_CMS_Thumbnails {
 			)
 		);
 		if ( $wpdb->last_error || ! is_array( $rows ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Category images could not be read. Please try again.', 'wdg-category-manager-suite' ) ), 500 );
+			wp_send_json_error( array( 'msg' => __( 'Category images could not be read. Please try again.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 500 );
 		}
 
 		$by_img   = array();
@@ -130,7 +130,7 @@ final class WDG_CMS_Thumbnails {
 			)
 		);
 		if ( $wpdb->last_error || ! is_array( $rows ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Category images could not be read. Please try again.', 'wdg-category-manager-suite' ) ), 500 );
+			wp_send_json_error( array( 'msg' => __( 'Category images could not be read. Please try again.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 500 );
 		}
 
 		$upload_dir        = wp_get_upload_dir();
@@ -267,7 +267,7 @@ final class WDG_CMS_Thumbnails {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in self::guard().
 		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'all';
 		if ( ! in_array( $mode, array( 'all', 'name', 'path', 'image', 'missing' ), true ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Invalid search mode.', 'wdg-category-manager-suite' ) ), 400 );
+			wp_send_json_error( array( 'msg' => __( 'Invalid search mode.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 400 );
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in self::guard().
 		$q    = isset( $_POST['q'] ) ? sanitize_text_field( wp_unslash( $_POST['q'] ) ) : '';
@@ -399,7 +399,7 @@ final class WDG_CMS_Thumbnails {
 			)
 		);
 		if ( $wpdb->last_error || ! is_array( $ids ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Image search failed. Please try again.', 'wdg-category-manager-suite' ) ), 500 );
+			wp_send_json_error( array( 'msg' => __( 'Image search failed. Please try again.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 500 );
 		}
 		return array_fill_keys( array_map( 'intval', $ids ), true );
 	}
@@ -423,19 +423,19 @@ final class WDG_CMS_Thumbnails {
 		foreach ( $terms as $tid ) {
 			$term = get_term( $tid, 'product_cat' );
 			if ( ! $term || is_wp_error( $term ) ) {
-				WDG_CMS_Operation::respond( new WP_Error( 'taxonomy', __( 'Only existing product categories can be changed.', 'wdg-category-manager-suite' ) ) );
+				WDG_CMS_Operation::respond( new WP_Error( 'taxonomy', __( 'Only existing product categories can be changed.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 			}
 		}
 
 		if ( empty( $terms ) || ( ! $remove && $new <= 0 ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Image or target categories are missing.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Image or target categories are missing.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		if ( ! $remove && ( ! wp_get_attachment_url( $new ) || ! wp_attachment_is_image( $new ) ) ) {
 			wp_send_json_error(
 				array(
 					'msg' => sprintf(
 						/* translators: %d: attachment ID */
-						__( 'Selected image (ID %d) does not exist or is not a valid image.', 'wdg-category-manager-suite' ),
+						__( 'Selected image (ID %d) does not exist or is not a valid image.', 'category-manager-maintenance-suite-for-woocommerce' ),
 						$new
 					),
 				)
@@ -491,12 +491,12 @@ final class WDG_CMS_Thumbnails {
 			return $review;
 		}
 		if ( $review['terms'] !== $terms || $review['new'] !== $new || $review['remove'] !== $remove ) {
-			return new WP_Error( 'review', __( 'The thumbnail request changed. Please preview again.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'review', __( 'The thumbnail request changed. Please preview again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		$pending = array_diff( $terms, $review['completed'] );
 		foreach ( $pending as $tid ) {
 			if ( get_term_meta( $tid, 'thumbnail_id', true ) !== $review['before'][ $tid ] ) {
-				return new WP_Error( 'stale', __( 'A thumbnail changed after preview. Please preview again.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'stale', __( 'A thumbnail changed after preview. Please preview again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		}
 
@@ -515,7 +515,7 @@ final class WDG_CMS_Thumbnails {
 				if ( is_wp_error( $result ) || false === $result || (string) get_term_meta( $tid, 'thumbnail_id', true ) !== $desired ) {
 					WDG_CMS_Operation::save_review( 'thumb', $token, $review );
 					delete_transient( WDG_CMS_THUMB_CACHE_KEY );
-					return new WP_Error( 'write', __( 'Thumbnail change failed or conflicted. Refresh before retrying.', 'wdg-category-manager-suite' ) );
+					return new WP_Error( 'write', __( 'Thumbnail change failed or conflicted. Refresh before retrying.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				}
 				++$changed;
 			}
@@ -525,7 +525,7 @@ final class WDG_CMS_Thumbnails {
 		// Save checkpoint once per batch.
 		if ( ! WDG_CMS_Operation::save_review( 'thumb', $token, $review ) ) {
 			delete_transient( WDG_CMS_THUMB_CACHE_KEY );
-			return new WP_Error( 'storage', __( 'Progress could not be saved. Refresh before retrying.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'storage', __( 'Progress could not be saved. Refresh before retrying.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		delete_transient( WDG_CMS_THUMB_CACHE_KEY );
 		return array(

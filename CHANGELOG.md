@@ -1,5 +1,12 @@
 # Category Manager & Maintenance Suite — Changelog
 
+## 1.2.2 — WordPress.org naming and compatibility
+
+- Align the folder, main file, translation domain and language filenames with `category-manager-maintenance-suite-for-woocommerce`.
+- Rename the GitHub repository to the same slug while retaining its history.
+- Verify WordPress 7.2 compatibility; preserve internal settings, table names and hooks.
+
+
 ## 1.2.1 — WordPress.org submission preparation
 
 Prepare WordPress.org submission metadata, correct the contributor account, include the GPL license, and tidy release documentation. Preserve the 1.2.0 feature fixes.

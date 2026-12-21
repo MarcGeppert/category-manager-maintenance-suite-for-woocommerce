@@ -1,7 +1,7 @@
 <?php
 return array(
 	'project-id-version' => 'Category Manager & Maintenance Suite for WooCommerce 1.2.0',
-	'report-msgid-bugs-to' => 'https://webdesign-geppert.de/plugins/wdg-category-manager-suite/',
+	'report-msgid-bugs-to' => 'https://github.com/MarcGeppert/category-manager-maintenance-suite-for-woocommerce/issues',
 	'pot-creation-date' => '2026-12-21 16:00+0100',
 	'po-revision-date' => '2026-12-21 16:00+0100',
 	'last-translator' => 'Marc Geppert <marc@webdesign-geppert.com>',

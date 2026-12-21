@@ -95,7 +95,7 @@ final class WDG_CMS_Tree_Service {
 		$value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", WDG_CMS_TREE_CACHE_KEY . '_generation' ) );
 		if ( ! empty( $wpdb->last_error ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal plain-text exception; caught for JSON, textContent, escaped admin output, or WP-CLI. Escape at the output context.
-			throw new RuntimeException( __( 'Category cache version could not be read.', 'wdg-category-manager-suite' ) );
+			throw new RuntimeException( __( 'Category cache version could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		return null === $value ? '0' : (string) $value;
 	}
@@ -104,7 +104,7 @@ final class WDG_CMS_Tree_Service {
 		global $wpdb;
 		if ( ! is_array( $rows ) || ! empty( $wpdb->last_error ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal plain-text exception; caught for JSON, textContent, escaped admin output, or WP-CLI. Escape at the output context.
-			throw new RuntimeException( __( 'Category data could not be read.', 'wdg-category-manager-suite' ) );
+			throw new RuntimeException( __( 'Category data could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 	}
 
@@ -204,7 +204,7 @@ final class WDG_CMS_Tree_Service {
 			}
 			if ( null === self::$data ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal plain-text exception; caught for JSON, textContent, escaped admin output, or WP-CLI. Escape at the output context.
-				throw new RuntimeException( __( 'Categories changed while loading. Please retry.', 'wdg-category-manager-suite' ) );
+				throw new RuntimeException( __( 'Categories changed while loading. Please retry.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		}
 		if ( $include_descriptions && ! self::$descriptions_loaded ) {
@@ -215,7 +215,7 @@ final class WDG_CMS_Tree_Service {
 			self::assert_rows( $rows );
 			if ( $revision !== self::$revision ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal plain-text exception; caught for JSON, textContent, escaped admin output, or WP-CLI. Escape at the output context.
-				throw new RuntimeException( __( 'Categories changed while loading descriptions. Please retry.', 'wdg-category-manager-suite' ) );
+				throw new RuntimeException( __( 'Categories changed while loading descriptions. Please retry.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			foreach ( self::$data['terms'] as &$term ) {
 				$term['description'] = '';

@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 
 msgid ""
-msgstr "Project-Id-Version: Category Manager & Maintenance Suite for WooCommerce 1.2.0\nReport-Msgid-Bugs-To: https://webdesign-geppert.de/plugins/wdg-category-manager-suite/\nPOT-Creation-Date: 2026-12-21 16:00+0100\nPO-Revision-Date: 2026-12-21 16:00+0100\nLast-Translator: Marc Geppert <marc@webdesign-geppert.com>\nLanguage-Team: Webdesign Geppert\nLanguage: de_DE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: wdg-category-manager-suite\n"
+msgstr "Project-Id-Version: Category Manager & Maintenance Suite for WooCommerce 1.2.0\nReport-Msgid-Bugs-To: https://github.com/MarcGeppert/category-manager-maintenance-suite-for-woocommerce/issues\nPOT-Creation-Date: 2026-12-21 16:00+0100\nPO-Revision-Date: 2026-12-21 16:00+0100\nLast-Translator: Marc Geppert <marc@webdesign-geppert.com>\nLanguage-Team: Webdesign Geppert\nLanguage: de_DE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: category-manager-maintenance-suite-for-woocommerce\n"
 
 msgid "Category Manager Suite"
 msgstr "Kategorie-Manager-Suite"

@@ -22,7 +22,7 @@ global $wpdb;
 $lock = 'wdg_cms_dq_' . md5( DB_NAME . ':' . $wpdb->prefix );
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) ) ) {
-	wp_die( esc_html__( 'A category deletion is still running. Wait for it to finish, then uninstall again.', 'wdg-category-manager-suite' ) );
+	wp_die( esc_html__( 'A category deletion is still running. Wait for it to finish, then uninstall again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 }
 // Catch any callback the finishing worker scheduled before observing suspension.
 if ( function_exists( 'as_unschedule_all_actions' ) ) {

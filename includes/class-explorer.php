@@ -47,7 +47,7 @@ final class WDG_CMS_Explorer {
 	private static function guard() {
 		check_ajax_referer( 'wdg_cms_nonce', 'nonce' );
 		if ( ! wdg_cms_user_can_manage() ) {
-			wp_send_json_error( array( 'msg' => __( 'Insufficient permissions.', 'wdg-category-manager-suite' ) ), 403 );
+			wp_send_json_error( array( 'msg' => __( 'Insufficient permissions.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 403 );
 		}
 	}
 
@@ -56,7 +56,7 @@ final class WDG_CMS_Explorer {
 		try {
 			return WDG_CMS_Tree_Service::get_data( false );
 		} catch ( Throwable $error ) {
-			wp_send_json_error( array( 'msg' => __( 'Category data could not be loaded. Please try again.', 'wdg-category-manager-suite' ) ), 503 );
+			wp_send_json_error( array( 'msg' => __( 'Category data could not be loaded. Please try again.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 503 );
 		}
 	}
 
@@ -98,7 +98,7 @@ final class WDG_CMS_Explorer {
 		$data = self::tree_data();
 		$t    = $data['terms'][ $tid ] ?? null;
 		if ( ! $t ) {
-			wp_send_json_error( array( 'msg' => __( 'Category not found.', 'wdg-category-manager-suite' ) ), 404 );
+			wp_send_json_error( array( 'msg' => __( 'Category not found.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 404 );
 		}
 
 		$kids = array();
@@ -170,7 +170,7 @@ final class WDG_CMS_Explorer {
 		$page = isset( $_POST['page'] ) ? max( 1, absint( wp_unslash( $_POST['page'] ) ) ) : 1;
 
 		if ( $id <= 0 ) {
-			wp_send_json_error( array( 'msg' => __( 'Category not found.', 'wdg-category-manager-suite' ) ), 404 );
+			wp_send_json_error( array( 'msg' => __( 'Category not found.', 'category-manager-maintenance-suite-for-woocommerce' ) ), 404 );
 		}
 
 		$q = new WP_Query(
@@ -255,11 +255,11 @@ final class WDG_CMS_Explorer {
 		$products  = array_values( array_filter( array_map( 'absint', $raw_prods ) ) );
 
 		if ( $from <= 0 || empty( $products ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Category or products are missing.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Category or products are missing.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		$from_term = get_term( $from, 'product_cat' );
 		if ( ! $from_term || is_wp_error( $from_term ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Category not found.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Category not found.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 
 		$done     = 0;
@@ -308,11 +308,11 @@ final class WDG_CMS_Explorer {
 		$products  = array_values( array_filter( array_map( 'absint', $raw_prods ) ) );
 
 		if ( $target <= 0 || empty( $products ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Target category or products are missing.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Target category or products are missing.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		$target_term = get_term( $target, 'product_cat' );
 		if ( ! $target_term || is_wp_error( $target_term ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Target category not found.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Target category not found.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 
 		$done   = 0;
@@ -321,7 +321,7 @@ final class WDG_CMS_Explorer {
 		try {
 			foreach ( $products as $pid ) {
 				if ( 'product' !== get_post_type( $pid ) ) {
-					$errors[] = '#' . $pid . ': ' . __( 'Product not found.', 'wdg-category-manager-suite' );
+					$errors[] = '#' . $pid . ': ' . __( 'Product not found.', 'category-manager-maintenance-suite-for-woocommerce' );
 					continue;
 				}
 				$result = WDG_CMS_Operation::transfer( $pid, $target, 'replace' === $mode ? $from : 0 );
@@ -385,11 +385,11 @@ final class WDG_CMS_Explorer {
 		if ( $return_ids ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 			$result = $wpdb->get_col( $wpdb->prepare( $inner, $params ) );
-			return ! empty( $wpdb->last_error ) || ! is_array( $result ) ? new WP_Error( 'read', __( 'Product assignments could not be read.', 'wdg-category-manager-suite' ) ) : array_map( 'intval', $result );
+			return ! empty( $wpdb->last_error ) || ! is_array( $result ) ? new WP_Error( 'read', __( 'Product assignments could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) ) : array_map( 'intval', $result );
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- SQL structure uses internal identifiers and generated placeholders only; all data values are supplied to prepare().
 		$result = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM ({$inner}) x", $params ) );
-		return ! empty( $wpdb->last_error ) || null === $result ? new WP_Error( 'read', __( 'Product assignments could not be read.', 'wdg-category-manager-suite' ) ) : (int) $result;
+		return ! empty( $wpdb->last_error ) || null === $result ? new WP_Error( 'read', __( 'Product assignments could not be read.', 'category-manager-maintenance-suite-for-woocommerce' ) ) : (int) $result;
 	}
 
 	/**
@@ -446,20 +446,20 @@ final class WDG_CMS_Explorer {
 			try {
 				$tree = WDG_CMS_Tree_Service::get_data( false );
 			} catch ( Throwable $error ) {
-				return new WP_Error( 'tree', __( 'Category data could not be loaded. Please try again.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'tree', __( 'Category data could not be loaded. Please try again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified in ajax_delete(); mapped through absint below.
 			$raw_ids = isset( $_POST['ids'] ) ? (array) wp_unslash( $_POST['ids'] ) : array();
 			$roots   = array_values( array_unique( array_filter( array_map( 'absint', $raw_ids ) ) ) );
 			if ( ! $roots ) {
-				return new WP_Error( 'empty', __( 'Nothing selected.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'empty', __( 'Nothing selected.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 			$all  = array();
 			$rows = array();
 			foreach ( $roots as $id ) {
 				$term = get_term( $id, 'product_cat' );
 				if ( ! $term || is_wp_error( $term ) ) {
-					return new WP_Error( 'scope', __( 'A selected category is missing. Please refresh.', 'wdg-category-manager-suite' ) );
+					return new WP_Error( 'scope', __( 'A selected category is missing. Please refresh.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 				}
 				$set    = WDG_CMS_Tree_Service::get_descendants( $id, true );
 				$all    = array_merge( $all, $set );
@@ -514,12 +514,12 @@ final class WDG_CMS_Explorer {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in ajax_delete() via self::guard().
 		$reassign = isset( $_POST['reassign'] ) ? absint( wp_unslash( $_POST['reassign'] ) ) : 0;
 		if ( null !== $review['reassign'] && $review['reassign'] !== $reassign ) {
-			return new WP_Error( 'target', __( 'The reassignment target changed. Please preview again.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'target', __( 'The reassignment target changed. Please preview again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 		if ( $reassign > 0 ) {
 			$target = get_term( $reassign, 'product_cat' );
 			if ( ! $target || is_wp_error( $target ) || in_array( $reassign, $review['ids'], true ) ) {
-				return new WP_Error( 'target', __( 'Choose a valid reassignment category outside the accepted deletion set.', 'wdg-category-manager-suite' ) );
+				return new WP_Error( 'target', __( 'Choose a valid reassignment category outside the accepted deletion set.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 			}
 		}
 
@@ -563,7 +563,7 @@ final class WDG_CMS_Explorer {
 					}
 					// Exclude WooCommerce's protected default category from stale-object false failures.
 					if ( wdg_cms_is_default_category( $id ) ) {
-						$review['blocked'][ $id ] = __( 'Default product category cannot be deleted.', 'wdg-category-manager-suite' );
+						$review['blocked'][ $id ] = __( 'Default product category cannot be deleted.', 'category-manager-maintenance-suite-for-woocommerce' );
 						continue;
 					}
 					$current = WDG_CMS_Operation::term_version( $id );
@@ -575,7 +575,7 @@ final class WDG_CMS_Explorer {
 					$expected['children'] = array_values( array_diff( $expected['children'], $review['completed'] ) );
 					if ( $current !== $expected ) {
 						WDG_CMS_Operation::save_review( 'delete', $token, $review );
-						return new WP_Error( 'stale', __( 'Categories, children or assignments changed after preview. Please preview again.', 'wdg-category-manager-suite' ) );
+						return new WP_Error( 'stale', __( 'Categories, children or assignments changed after preview. Please preview again.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 					}
 					// Never delete a parent that still has a live child (e.g. a blocked descendant).
 					if ( ! empty( $current['children'] ) ) {
@@ -588,7 +588,7 @@ final class WDG_CMS_Explorer {
 						$review['completed'][] = $id;
 						++$deleted;
 					} else {
-						$review['blocked'][ $id ] = is_wp_error( $result ) ? $result->get_error_message() : __( 'Deletion could not be verified.', 'wdg-category-manager-suite' );
+						$review['blocked'][ $id ] = is_wp_error( $result ) ? $result->get_error_message() : __( 'Deletion could not be verified.', 'category-manager-maintenance-suite-for-woocommerce' );
 					}
 					if ( $attempted >= $batch || ( microtime( true ) - $started ) > $time_budget ) {
 						break;
@@ -601,7 +601,7 @@ final class WDG_CMS_Explorer {
 
 		// Save checkpoint once per batch.
 		if ( ! WDG_CMS_Operation::save_review( 'delete', $token, $review ) ) {
-			return new WP_Error( 'storage', __( 'Progress could not be saved. Stop and create a fresh preview.', 'wdg-category-manager-suite' ) );
+			return new WP_Error( 'storage', __( 'Progress could not be saved. Stop and create a fresh preview.', 'category-manager-maintenance-suite-for-woocommerce' ) );
 		}
 
 		$remaining = count( $review['ids'] ) - count( $review['completed'] );
@@ -637,11 +637,11 @@ final class WDG_CMS_Explorer {
 		$sources = array_values( array_diff( array_filter( array_map( 'absint', $raw_sources ) ), array( $target ) ) );
 
 		if ( empty( $sources ) || $target <= 0 ) {
-			wp_send_json_error( array( 'msg' => __( 'Source or target category is missing.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Source or target category is missing.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		$target_term = get_term( $target, 'product_cat' );
 		if ( ! $target_term || is_wp_error( $target_term ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Target category is invalid.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Target category is invalid.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 
 		if ( 1 !== $confirm ) {
@@ -750,7 +750,7 @@ final class WDG_CMS_Explorer {
 					wp_cache_delete( $cid, 'terms' );
 					$check = get_term( $cid, 'product_cat' );
 					if ( is_wp_error( $updated ) || ! $updated || ! $check || is_wp_error( $check ) || (int) $check->parent !== $target ) {
-						$errors[]         = '#' . $cid . ': ' . __( 'Child move failed; source preserved.', 'wdg-category-manager-suite' );
+						$errors[]         = '#' . $cid . ': ' . __( 'Child move failed; source preserved.', 'category-manager-maintenance-suite-for-woocommerce' );
 						$incomplete[ $s ] = true;
 					}
 				}
@@ -759,7 +759,7 @@ final class WDG_CMS_Explorer {
 				}
 				$left = WDG_CMS_Operation::objects_in_term( $s );
 				if ( is_wp_error( $left ) || ! empty( $left ) ) {
-					$errors[]         = __( 'Source assignments changed or could not be verified.', 'wdg-category-manager-suite' );
+					$errors[]         = __( 'Source assignments changed or could not be verified.', 'category-manager-maintenance-suite-for-woocommerce' );
 					$incomplete[ $s ] = true;
 					continue;
 				}
@@ -769,7 +769,7 @@ final class WDG_CMS_Explorer {
 					if ( true === $result && ! get_term( $s, 'product_cat' ) ) {
 						++$deleted;
 					} else {
-						$errors[]         = is_wp_error( $result ) ? $result->get_error_message() : __( 'Source deletion could not be verified.', 'wdg-category-manager-suite' );
+						$errors[]         = is_wp_error( $result ) ? $result->get_error_message() : __( 'Source deletion could not be verified.', 'category-manager-maintenance-suite-for-woocommerce' );
 						$incomplete[ $s ] = true;
 					}
 				}
@@ -824,16 +824,16 @@ final class WDG_CMS_Explorer {
 		wp_cache_delete( $id, 'terms' );
 		$term = get_term( $id, 'product_cat' );
 		if ( ! $term || is_wp_error( $term ) ) {
-			wp_send_json_error( array( 'msg' => __( 'Category not found.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Category not found.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		if ( $new_parent === $id ) {
-			wp_send_json_error( array( 'msg' => __( 'A category cannot be its own parent.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'A category cannot be its own parent.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		if ( $new_parent > 0 ) {
 			wp_cache_delete( $new_parent, 'terms' );
 			$parent_term = get_term( $new_parent, 'product_cat' );
 			if ( ! $parent_term || is_wp_error( $parent_term ) ) {
-				wp_send_json_error( array( 'msg' => __( 'Target parent category is invalid.', 'wdg-category-manager-suite' ) ) );
+				wp_send_json_error( array( 'msg' => __( 'Target parent category is invalid.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 			}
 			// Walk uncached ancestors of $new_parent up to root to detect cycles without relying on stale cache.
 			$cur   = (int) $parent_term->parent;
@@ -841,7 +841,7 @@ final class WDG_CMS_Explorer {
 			$depth = 0;
 			while ( $cur > 0 && ! isset( $seen[ $cur ] ) && $depth < 100 ) {
 				if ( $cur === $id ) {
-					wp_send_json_error( array( 'msg' => __( 'Target lies beneath this category and would create a cycle.', 'wdg-category-manager-suite' ) ) );
+					wp_send_json_error( array( 'msg' => __( 'Target lies beneath this category and would create a cycle.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 				}
 				$seen[ $cur ] = true;
 				wp_cache_delete( $cur, 'terms' );
@@ -853,7 +853,7 @@ final class WDG_CMS_Explorer {
 				++$depth;
 			}
 			if ( term_is_ancestor_of( $id, $new_parent, 'product_cat' ) ) {
-				wp_send_json_error( array( 'msg' => __( 'Target lies beneath this category and would create a cycle.', 'wdg-category-manager-suite' ) ) );
+				wp_send_json_error( array( 'msg' => __( 'Target lies beneath this category and would create a cycle.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 			}
 		}
 
@@ -880,7 +880,7 @@ final class WDG_CMS_Explorer {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in self::guard().
 		$parent = isset( $_POST['parent'] ) ? absint( wp_unslash( $_POST['parent'] ) ) : 0;
 		if ( '' === $name ) {
-			wp_send_json_error( array( 'msg' => __( 'Please enter a category name.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Please enter a category name.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		$res = wp_insert_term( $name, 'product_cat', array( 'parent' => $parent ) );
 		if ( is_wp_error( $res ) ) {
@@ -903,7 +903,7 @@ final class WDG_CMS_Explorer {
 		$slug = isset( $_POST['slug'] ) ? sanitize_title( wp_unslash( $_POST['slug'] ) ) : '';
 
 		if ( $id <= 0 || '' === $name ) {
-			wp_send_json_error( array( 'msg' => __( 'Category ID or name is missing.', 'wdg-category-manager-suite' ) ) );
+			wp_send_json_error( array( 'msg' => __( 'Category ID or name is missing.', 'category-manager-maintenance-suite-for-woocommerce' ) ) );
 		}
 		$args = array( 'name' => $name );
 		if ( '' !== $slug ) {
@@ -932,7 +932,7 @@ final class WDG_CMS_Explorer {
 		flush_rewrite_rules( false );
 		wp_send_json_success(
 			array(
-				'msg' => __( 'Category counts, rewrite rules, and suite cache refreshed.', 'wdg-category-manager-suite' ),
+				'msg' => __( 'Category counts, rewrite rules, and suite cache refreshed.', 'category-manager-maintenance-suite-for-woocommerce' ),
 			)
 		);
 	}
