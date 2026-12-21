@@ -17,8 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class WDG_CMS_Delete_Queue {
 
-	const HOOK  = 'wdg_cms_category_delete_worker';
-	const GROUP = 'wdg-category-delete';
+	const HOOK            = 'wdg_cms_category_delete_worker';
+	const GROUP           = 'wdg-category-delete';
+	const ACTIVE_FLAG_OPT = 'wdg_cms_queue_has_active';
 
 	/**
 	 * Runtime guards & per-request hidden cache.
@@ -52,6 +53,7 @@ final class WDG_CMS_Delete_Queue {
 	 * Register Action Scheduler worker, delete interceptors, and storefront hiding hooks.
 	 */
 	public static function init() {
+		add_action( 'add_option_wdg_cms_settings', array( __CLASS__, 'settings_added' ), 10, 2 );
 		add_action( 'update_option_wdg_cms_settings', array( __CLASS__, 'settings_changed' ), 10, 2 );
 		add_action( self::HOOK, array( __CLASS__, 'worker' ) );
 		add_action( 'admin_post_wdg_cms_dq_control', array( __CLASS__, 'control' ) );
@@ -80,28 +82,55 @@ final class WDG_CMS_Delete_Queue {
 		}
 	}
 
+	/**
+	 * Return localized display label for a queue job status.
+	 *
+	 * @param string $status Internal status key.
+	 * @return string
+	 */
+	public static function status_label( $status ) {
+		$labels = array(
+			'pending'   => __( 'Pending', 'wdg-category-manager-suite' ),
+			'running'   => __( 'Running', 'wdg-category-manager-suite' ),
+			'done'      => __( 'Done', 'wdg-category-manager-suite' ),
+			'failed'    => __( 'Failed', 'wdg-category-manager-suite' ),
+			'cancelled' => __( 'Cancelled', 'wdg-category-manager-suite' ),
+		);
+		return $labels[ $status ] ?? (string) $status;
+	}
+
 	/** Cancel future callbacks and preserve pending records as cancelled for review. */
 	public static function deactivate() {
 		update_option( 'wdg_cms_queue_suspended', true, false );
 		self::unschedule();
 		foreach ( self::jobs( array( 'pending' ) ) as $job ) {
-			$cancelled = $job;
-			$cancelled['status'] = 'cancelled';
+			$cancelled            = $job;
+			$cancelled['status']  = 'cancelled';
 			$cancelled['updated'] = time();
-			$cancelled['error'] = __( 'Queue disabled; create a new job after review to continue.', 'wdg-category-manager-suite' );
+			$cancelled['error']   = __( 'Queue disabled; create a new job after review to continue.', 'wdg-category-manager-suite' );
 			self::change( $job, $cancelled );
 		}
+		self::sync_active_flag();
 		self::invalidate();
 	}
 
 	public static function unschedule() {
-		if ( function_exists( 'as_unschedule_all_actions' ) ) { as_unschedule_all_actions( self::HOOK, array(), self::GROUP ); }
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( self::HOOK, array(), self::GROUP );
+		}
 		wp_clear_scheduled_hook( self::HOOK );
 	}
 
+	public static function settings_added( $option, $value ) {
+		self::settings_changed( array(), $value );
+	}
+
 	public static function settings_changed( $old, $new ) {
-		if ( empty( $new['enable_delete_queue'] ) ) { self::deactivate(); }
-		else { delete_option( 'wdg_cms_queue_suspended' ); }
+		if ( ! is_array( $new ) || empty( $new['enable_delete_queue'] ) ) {
+			self::deactivate();
+		} else {
+			delete_option( 'wdg_cms_queue_suspended' );
+		}
 	}
 
 	private static function enabled() {
@@ -128,6 +157,7 @@ final class WDG_CMS_Delete_Queue {
 	public static function activate() {
 		delete_option( 'wdg_cms_queue_suspended' );
 		self::install();
+		self::sync_active_flag();
 	}
 
 	public static function install() {
@@ -166,6 +196,36 @@ final class WDG_CMS_Delete_Queue {
 	}
 
 	/**
+	 * Maintain lightweight autoloaded flag so storefront requests execute 0 SQL queries when queue is empty.
+	 *
+	 * @param bool|null $has_active Optional explicit value; when null, checks DB once via indexed query.
+	 */
+	private static function sync_active_flag( $has_active = null ) {
+		if ( null === $has_active ) {
+			self::ensure_table();
+			global $wpdb;
+			$t = self::table();
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name uses the trusted WordPress prefix and a fixed internal suffix; variable data values use prepare().
+			$found      = $wpdb->get_var( "SELECT 1 FROM {$t} WHERE state IN ('pending','running','failed') LIMIT 1" );
+			$has_active = ( null !== $found );
+		}
+		update_option( self::ACTIVE_FLAG_OPT, $has_active ? '1' : '0', true );
+	}
+
+	/**
+	 * Check whether any pending or running jobs remain in the queue table.
+	 *
+	 * @return bool
+	 */
+	private static function has_pending_or_running_jobs() {
+		self::ensure_table();
+		global $wpdb;
+		$t = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name uses the trusted WordPress prefix and a fixed internal suffix; variable data values use prepare().
+		return null !== $wpdb->get_var( "SELECT 1 FROM {$t} WHERE state IN ('pending','running') LIMIT 1" );
+	}
+
+	/**
 	 * Load one job row by term ID.
 	 *
 	 * @param int $id Term ID.
@@ -175,7 +235,7 @@ final class WDG_CMS_Delete_Queue {
 		self::ensure_table();
 		global $wpdb;
 		$t = self::table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name uses the trusted WordPress prefix and a fixed internal suffix; variable data values use prepare().
 		$raw = $wpdb->get_var( $wpdb->prepare( "SELECT data FROM {$t} WHERE term_id = %d", absint( $id ) ) );
 		$job = ( null === $raw ) ? null : maybe_unserialize( $raw );
 		return is_array( $job ) ? $job : null;
@@ -191,9 +251,10 @@ final class WDG_CMS_Delete_Queue {
 	public static function change( $old, $new ) {
 		global $wpdb;
 		$t = self::table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name uses the trusted WordPress prefix and a fixed internal suffix; variable data values use prepare().
 		$ok = 1 === $wpdb->query(
 			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- SQL structure uses internal identifiers and generated placeholders only; all data values are supplied to prepare().
 				"UPDATE {$t} SET state = %s, created = %d, data = %s WHERE term_id = %d AND BINARY data = BINARY %s",
 				$new['status'],
 				(int) $new['created'],
@@ -204,6 +265,11 @@ final class WDG_CMS_Delete_Queue {
 		);
 		if ( $ok ) {
 			self::$hidden = null;
+			if ( in_array( $new['status'], array( 'pending', 'running', 'failed' ), true ) ) {
+				self::sync_active_flag( true );
+			} else {
+				self::sync_active_flag();
+			}
 		}
 		return $ok;
 	}
@@ -221,10 +287,10 @@ final class WDG_CMS_Delete_Queue {
 
 		if ( is_array( $states ) && ! empty( $states ) ) {
 			$marks = implode( ',', array_fill( 0, count( $states ), '%s' ) );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name uses the trusted WordPress prefix and a fixed internal suffix; variable data values use prepare().
 			$rows = $wpdb->get_col( $wpdb->prepare( "SELECT data FROM {$t} WHERE state IN ({$marks}) ORDER BY created DESC", $states ) );
 		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name uses the trusted WordPress prefix and a fixed internal suffix; variable data values use prepare().
 			$rows = $wpdb->get_col( "SELECT data FROM {$t} ORDER BY created DESC LIMIT 200" );
 		}
 
@@ -255,7 +321,9 @@ final class WDG_CMS_Delete_Queue {
 	 * @return bool
 	 */
 	public static function schedule( $delay = 5 ) {
-		if ( ! self::enabled() ) { return false; }
+		if ( ! self::enabled() ) {
+			return false;
+		}
 		if ( ! function_exists( 'as_schedule_single_action' ) || ! did_action( 'action_scheduler_init' ) ) {
 			return false;
 		}
@@ -269,11 +337,14 @@ final class WDG_CMS_Delete_Queue {
 	/**
 	 * Enqueue a single product_cat term for safe asynchronous deletion.
 	 *
-	 * @param int $id Term ID.
+	 * @param int  $id                 Term ID.
+	 * @param bool $defer_side_effects True during bulk enqueue so schedule() and purge_cache() run once after the loop.
 	 * @return array<string,mixed>|WP_Error
 	 */
-	public static function enqueue( $id ) {
-		if ( ! self::enabled() ) { return new WP_Error( 'disabled', __( 'The deletion queue is disabled.', 'wdg-category-manager-suite' ) ); }
+	public static function enqueue( $id, $defer_side_effects = false ) {
+		if ( ! self::enabled() ) {
+			return new WP_Error( 'disabled', __( 'The deletion queue is disabled.', 'wdg-category-manager-suite' ) );
+		}
 		$id = absint( $id );
 		if ( ! self::is_allowed( $id ) ) {
 			return new WP_Error( 'permission', __( 'Insufficient permissions.', 'wdg-category-manager-suite' ) );
@@ -294,8 +365,14 @@ final class WDG_CMS_Delete_Queue {
 			return new WP_Error( 'review', __( 'A deletion job already exists for this category. Please review the Delete Queue.', 'wdg-category-manager-suite' ) );
 		}
 		$version = WDG_CMS_Operation::term_version( $id );
-		if ( is_wp_error( $version ) ) { return $version; }
-		if ( ! self::schedule() ) {
+		if ( is_wp_error( $version ) ) {
+			return $version;
+		}
+		if ( $defer_side_effects ) {
+			if ( ! function_exists( 'as_schedule_single_action' ) || ! did_action( 'action_scheduler_init' ) ) {
+				return new WP_Error( 'scheduler', __( 'Could not schedule background job. Please ensure WooCommerce Action Scheduler is active.', 'wdg-category-manager-suite' ) );
+			}
+		} elseif ( ! self::schedule() ) {
 			return new WP_Error( 'scheduler', __( 'Could not schedule background job. Please ensure WooCommerce Action Scheduler is active.', 'wdg-category-manager-suite' ) );
 		}
 
@@ -314,7 +391,7 @@ final class WDG_CMS_Delete_Queue {
 			'user'     => get_current_user_id(),
 			'attempts' => 0,
 			'error'    => '',
-			'cache'    => 'pending',
+			'cache'    => $defer_side_effects ? 'deferred' : 'pending',
 		);
 
 		global $wpdb;
@@ -332,6 +409,9 @@ final class WDG_CMS_Delete_Queue {
 				),
 				array( '%d', '%s', '%d', '%s' )
 			);
+			if ( $saved ) {
+				self::sync_active_flag( true );
+			}
 		}
 		if ( ! $saved ) {
 			$existing = self::load( $id );
@@ -339,6 +419,9 @@ final class WDG_CMS_Delete_Queue {
 		}
 
 		self::invalidate();
+		if ( $defer_side_effects ) {
+			return $job;
+		}
 		$t0 = microtime( true );
 		self::purge_cache();
 		$updated                  = $job;
@@ -364,11 +447,15 @@ final class WDG_CMS_Delete_Queue {
 	 */
 	public static function intercept() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified immediately below via check_admin_referer.
-		if ( ( $_REQUEST['taxonomy'] ?? '' ) !== 'product_cat' || ( $_REQUEST['action'] ?? '' ) !== 'delete' || empty( $_REQUEST['tag_ID'] ) ) {
+		$taxonomy = isset( $_REQUEST['taxonomy'] ) ? sanitize_key( wp_unslash( $_REQUEST['taxonomy'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified immediately below via check_admin_referer.
+		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified immediately below via check_admin_referer.
+		$id = isset( $_REQUEST['tag_ID'] ) ? absint( wp_unslash( $_REQUEST['tag_ID'] ) ) : 0;
+
+		if ( 'product_cat' !== $taxonomy || 'delete' !== $action || $id <= 0 ) {
 			return;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$id = absint( wp_unslash( $_REQUEST['tag_ID'] ) );
 		check_admin_referer( 'delete-tag_' . $id );
 		$r = self::enqueue( $id );
 		if ( is_wp_error( $r ) ) {
@@ -383,11 +470,12 @@ final class WDG_CMS_Delete_Queue {
 	 */
 	public static function intercept_ajax() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified immediately below via check_ajax_referer.
-		if ( ( $_POST['taxonomy'] ?? '' ) !== 'product_cat' ) {
+		$taxonomy = isset( $_POST['taxonomy'] ) ? sanitize_key( wp_unslash( $_POST['taxonomy'] ) ) : '';
+		if ( 'product_cat' !== $taxonomy ) {
 			return;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$id = absint( wp_unslash( $_POST['tag_ID'] ?? 0 ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified immediately below via check_ajax_referer.
+		$id = isset( $_POST['tag_ID'] ) ? absint( wp_unslash( $_POST['tag_ID'] ) ) : 0;
 		check_ajax_referer( 'delete-tag_' . $id );
 		$r = self::enqueue( $id );
 		if ( is_wp_error( $r ) ) {
@@ -410,7 +498,7 @@ final class WDG_CMS_Delete_Queue {
 	}
 
 	/**
-	 * Handle "Queue for Safe Delete" bulk action.
+	 * Handle "Queue for Safe Delete" bulk action (defers schedule, cache purge, and tree invalidation until once after the loop).
 	 *
 	 * @param string $redirect_to Redirect URL.
 	 * @param string $doaction    Action key.
@@ -422,10 +510,19 @@ final class WDG_CMS_Delete_Queue {
 			return $redirect_to;
 		}
 		$queued = 0;
-		foreach ( array_map( 'absint', (array) $term_ids ) as $tid ) {
-			if ( $tid > 0 && ! is_wp_error( self::enqueue( $tid ) ) ) {
-				++$queued;
+		WDG_CMS_Tree_Service::suspend_invalidation();
+		try {
+			foreach ( array_map( 'absint', (array) $term_ids ) as $tid ) {
+				if ( $tid > 0 && ! is_wp_error( self::enqueue( $tid, true ) ) ) {
+					++$queued;
+				}
 			}
+		} finally {
+			WDG_CMS_Tree_Service::resume_invalidation( $queued > 0 );
+		}
+		if ( $queued > 0 ) {
+			self::schedule();
+			self::purge_cache();
 		}
 		return admin_url( 'tools.php?page=wdg-category-suite&tab=queue&queued=' . $queued );
 	}
@@ -462,7 +559,10 @@ final class WDG_CMS_Delete_Queue {
 	 * Action Scheduler serial worker: processes exactly one queued deletion per run.
 	 */
 	public static function worker() {
-		if ( ! self::enabled() ) { self::unschedule(); return; }
+		if ( ! self::enabled() ) {
+			self::unschedule();
+			return;
+		}
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', self::lock_name() ) ) ) {
@@ -471,6 +571,7 @@ final class WDG_CMS_Delete_Queue {
 		}
 		$catalogue_lock = WDG_CMS_Operation::lock( 'catalogue' );
 		if ( is_wp_error( $catalogue_lock ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', self::lock_name() ) );
 			self::schedule( 90 );
 			return;
@@ -478,17 +579,22 @@ final class WDG_CMS_Delete_Queue {
 
 		self::$working = true;
 		self::$reserve = str_repeat( 'x', 262144 );
+		$deleted_ok    = false;
 
 		try {
-			$jobs   = array_reverse( self::jobs( array( 'pending', 'running' ) ) );
-			$chosen = null;
+			$jobs         = array_reverse( self::jobs( array( 'pending', 'running' ) ) );
+			$chosen       = null;
+			$more_pending = 0;
 
 			foreach ( $jobs as $j ) {
 				if ( 'running' === $j['status'] ) {
 					self::fail( $j, __( 'Previous worker was interrupted. Partial changes are possible; please review before retrying.', 'wdg-category-manager-suite' ) );
-				}
-				if ( ! $chosen && 'pending' === $j['status'] ) {
-					$chosen = $j;
+				} elseif ( 'pending' === $j['status'] ) {
+					if ( ! $chosen ) {
+						$chosen = $j;
+					} else {
+						++$more_pending;
+					}
 				}
 			}
 			if ( ! $chosen ) {
@@ -505,7 +611,10 @@ final class WDG_CMS_Delete_Queue {
 
 			self::$active = $running;
 			register_shutdown_function( array( __CLASS__, 'shutdown' ) );
-			self::schedule( 120 );
+			// Only schedule the 120s crash watchdog upfront when more pending jobs remain in the queue.
+			if ( $more_pending > 0 ) {
+				self::schedule( 120 );
+			}
 
 			$term = get_term( (int) $running['id'], 'product_cat' );
 			if ( ! $term || is_wp_error( $term ) ) {
@@ -522,9 +631,19 @@ final class WDG_CMS_Delete_Queue {
 				return;
 			}
 
-			if ( ! self::enabled() ) { self::fail( $running, __( 'Queue disabled before deletion.', 'wdg-category-manager-suite' ) ); return; }
-			$wpdb->last_error = '';
-			$result = wp_delete_term( (int) $running['id'], 'product_cat' );
+			if ( ! self::enabled() ) {
+				self::fail( $running, __( 'Queue disabled before deletion.', 'wdg-category-manager-suite' ) );
+				return;
+			}
+
+			WDG_CMS_Tree_Service::suspend_invalidation();
+			try {
+				$wpdb->last_error = '';
+				$result           = wp_delete_term( (int) $running['id'], 'product_cat' );
+			} finally {
+				WDG_CMS_Tree_Service::resume_invalidation( true );
+			}
+
 			if ( true !== $result || $wpdb->last_error ) {
 				self::fail( $running, is_wp_error( $result ) ? $result->get_error_message() : __( 'WordPress did not confirm deletion.', 'wdg-category-manager-suite' ) );
 				return;
@@ -533,7 +652,7 @@ final class WDG_CMS_Delete_Queue {
 			// Bypass an earlier term cache entry and require a successful absence read.
 			wp_cache_delete( (int) $running['id'], 'terms' );
 			$wpdb->last_error = '';
-			$remaining = get_term( (int) $running['id'], 'product_cat' );
+			$remaining        = get_term( (int) $running['id'], 'product_cat' );
 			if ( $wpdb->last_error || is_wp_error( $remaining ) || $remaining ) {
 				self::fail( $running, __( 'Source deletion could not be verified.', 'wdg-category-manager-suite' ) );
 				return;
@@ -546,6 +665,7 @@ final class WDG_CMS_Delete_Queue {
 				$done['updated'] = time();
 				self::change( $fresh, $done );
 			}
+			$deleted_ok = true;
 			self::invalidate();
 			self::purge_cache();
 		} catch ( Throwable $e ) {
@@ -553,6 +673,13 @@ final class WDG_CMS_Delete_Queue {
 				self::fail( self::$active, $e->getMessage() );
 			}
 		} finally {
+			// Schedule next run only when pending/running jobs still remain; avoid idle 120s wakeups.
+			if ( self::enabled() && self::has_pending_or_running_jobs() ) {
+				self::unschedule();
+				self::schedule( $deleted_ok ? 5 : 120 );
+			} else {
+				self::unschedule();
+			}
 			WDG_CMS_Operation::unlock( $catalogue_lock );
 			self::$active  = null;
 			self::$working = false;
@@ -601,7 +728,7 @@ final class WDG_CMS_Delete_Queue {
 	}
 
 	/**
-	 * Return in-memory map of term_id => job for all pending/running/failed jobs (0 N+1 queries!).
+	 * Return in-memory map of term_id => job for all pending/running/failed jobs (0 SQL queries when queue is empty).
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -609,9 +736,17 @@ final class WDG_CMS_Delete_Queue {
 		if ( null !== self::$hidden ) {
 			return self::$hidden;
 		}
+		$flag = get_option( self::ACTIVE_FLAG_OPT, null );
+		if ( '0' === $flag ) {
+			self::$hidden = array();
+			return self::$hidden;
+		}
 		self::$hidden = array();
 		foreach ( self::jobs( array( 'pending', 'running', 'failed' ) ) as $j ) {
 			self::$hidden[ (int) $j['id'] ] = $j;
+		}
+		if ( null === $flag ) {
+			update_option( self::ACTIVE_FLAG_OPT, empty( self::$hidden ) ? '0' : '1', true );
 		}
 		return self::$hidden;
 	}
@@ -816,12 +951,12 @@ final class WDG_CMS_Delete_Queue {
 		$j      = $hidden[ (int) $term->term_id ] ?? null;
 		if ( $j ) {
 			unset( $actions['delete'] );
-			$url                     = admin_url( 'tools.php?page=wdg-category-suite&tab=queue' );
+			$url                      = admin_url( 'tools.php?page=wdg-category-suite&tab=queue' );
 			$actions['wdg_cms_queue'] = '<a href="' . esc_url( $url ) . '">' . esc_html(
 				sprintf(
 					/* translators: %s: queue status */
 					__( 'Delete Queue: %s', 'wdg-category-manager-suite' ),
-					$j['status']
+					self::status_label( (string) $j['status'] )
 				)
 			) . '</a>';
 		}
@@ -881,20 +1016,33 @@ final class WDG_CMS_Delete_Queue {
 		} elseif ( 'clear_done' === $op ) {
 			global $wpdb;
 			$t = self::table();
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name uses the trusted WordPress prefix and a fixed internal suffix; variable data values use prepare().
 			$wpdb->query( "DELETE FROM {$t} WHERE state IN ('done','cancelled')" );
 		} elseif ( $old ) {
 			$new = $old;
 			if ( 'cancel' === $op && ( 'failed' === $old['status'] || ( 'pending' === $old['status'] && 0 === (int) $old['attempts'] ) ) ) {
 				$new['status'] = 'cancelled';
 			} elseif ( 'retry' === $op && 'failed' === $old['status'] && self::is_allowed( $id ) ) {
-				$term = get_term( $id, 'product_cat' );
+				if ( wdg_cms_is_default_category( $id ) ) {
+					wp_die( esc_html__( 'The default product category cannot be deleted.', 'wdg-category-manager-suite' ) );
+				}
+				$term    = get_term( $id, 'product_cat' );
 				$version = WDG_CMS_Operation::term_version( $id );
-				if ( ! $term || is_wp_error( $term ) || is_wp_error( $version ) || ! isset( $old['version'] ) || $version !== $old['version'] ) {
+				if ( ! $term || is_wp_error( $term ) || is_wp_error( $version ) ) {
 					wp_die( esc_html__( 'Category identity could not be verified or category was already removed.', 'wdg-category-manager-suite' ) );
 				}
 				if ( ! self::schedule() ) {
 					wp_die( esc_html__( 'Scheduling failed. Please verify WooCommerce Action Scheduler.', 'wdg-category-manager-suite' ) );
+				}
+				// Re-snapshot the current category state after explicit administrator review so changed-category failures can be retried cleanly.
+				if ( ! isset( $old['version'] ) || $version !== $old['version'] ) {
+					$url                  = get_term_link( $term );
+					$new['version']       = $version;
+					$new['name']          = (string) $term->name;
+					$new['slug']          = (string) $term->slug;
+					$new['url']           = is_wp_error( $url ) ? (string) ( $old['url'] ?? '' ) : (string) $url;
+					$new['review_note']   = __( 'Category state re-verified by administrator before retry.', 'wdg-category-manager-suite' );
+					$new['resnapshotted'] = time();
 				}
 				$new['status'] = 'pending';
 				$new['error']  = '';

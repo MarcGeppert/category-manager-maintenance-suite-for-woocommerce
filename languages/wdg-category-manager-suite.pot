@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 
 msgid ""
-msgstr "Project-Id-Version: Category Manager & Maintenance Suite for WooCommerce 1.1.0\nReport-Msgid-Bugs-To: https://webdesign-geppert.de/plugins/wdg-category-manager-suite/\nPOT-Creation-Date: 2026-12-20 07:30+0100\nPO-Revision-Date: 2026-12-20 07:30+0100\nLast-Translator: Marc Geppert <marc@webdesign-geppert.com>\nLanguage-Team: Webdesign Geppert\nLanguage: \nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: wdg-category-manager-suite\n"
+msgstr "Project-Id-Version: Category Manager & Maintenance Suite for WooCommerce 1.2.0\nReport-Msgid-Bugs-To: https://webdesign-geppert.de/plugins/wdg-category-manager-suite/\nPOT-Creation-Date: 2026-12-21 16:00+0100\nPO-Revision-Date: 2026-12-21 16:00+0100\nLast-Translator: Marc Geppert <marc@webdesign-geppert.com>\nLanguage-Team: Webdesign Geppert\nLanguage: \nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: wdg-category-manager-suite\n"
 
 msgid "Category Manager Suite"
 msgstr ""
@@ -334,9 +334,6 @@ msgstr ""
 msgid "Dry Run: %1$d of %2$d categories in scope would be affected."
 msgstr ""
 
-msgid "(%d product assignments)"
-msgstr ""
-
 msgid "Dry Run: 0 categories in scope would be changed."
 msgstr ""
 
@@ -353,9 +350,6 @@ msgid "(paused)"
 msgstr ""
 
 msgid "Processed: %1$d/%2$d · Changed: %3$d"
-msgstr ""
-
-msgid "· Products unlinked: %d"
 msgstr ""
 
 msgid "Progress reset."
@@ -621,9 +615,6 @@ msgstr ""
 msgid "Categories, children or assignments changed after preview. Please preview again."
 msgstr ""
 
-msgid "Could not save deletion progress. No further changes were made."
-msgstr ""
-
 msgid "Default product category cannot be deleted."
 msgstr ""
 
@@ -813,9 +804,6 @@ msgstr ""
 msgid "The proposed URL cannot be verified independently of custom routing. Review it manually."
 msgstr ""
 
-msgid "The lowest ID keeps each duplicate slug. Later duplicates receive unique slugs, even when their hierarchical URLs differ. Category repairs can also change descendant URLs. Draft and pending product slugs are not repaired. This checks stored routes, not HTTP availability."
-msgstr ""
-
 msgid "The reviewed scope changed. Create a fresh preview."
 msgstr ""
 
@@ -861,9 +849,6 @@ msgstr ""
 msgid "Image or target categories are missing."
 msgstr ""
 
-msgid "Selected image (ID %d) does not exist."
-msgstr ""
-
 msgid "The thumbnail request changed. Please preview again."
 msgstr ""
 
@@ -877,4 +862,55 @@ msgid "Progress could not be saved. Refresh before retrying."
 msgstr ""
 
 msgid "Category Manager & Maintenance Suite for WooCommerce requires WooCommerce to be installed and active."
+msgstr ""
+
+msgid "A category deletion is still running. Wait for it to finish, then uninstall again."
+msgstr ""
+
+msgid "Cancelled"
+msgstr ""
+
+msgid "Categories changed while loading descriptions. Please retry."
+msgstr ""
+
+msgid "Categories changed while loading. Please retry."
+msgstr ""
+
+msgid "Category cache version could not be read."
+msgstr ""
+
+msgid "Category data could not be read."
+msgstr ""
+
+msgid "Category state re-verified by administrator before retry."
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Pending"
+msgstr ""
+
+msgid "Private"
+msgstr ""
+
+msgid "Product not found."
+msgstr ""
+
+msgid "Published"
+msgstr ""
+
+msgid "Published products (then lowest ID) keep each duplicate slug. Later duplicates receive unique slugs, even when their hierarchical URLs differ. Category repairs can also change descendant URLs. Draft and pending product slugs are not repaired. This checks stored routes, not HTTP availability."
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Selected image (ID %d) does not exist or is not a valid image."
 msgstr ""

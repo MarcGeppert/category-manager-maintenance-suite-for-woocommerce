@@ -2,7 +2,7 @@
 /**
  * Unified Tabbed WP-Admin Workspace for Category Manager & Maintenance Suite.
  *
- * Registers Products -> Category Suite with 4 integrated tabs:
+ * Registers Tools -> Category Suite with 4 integrated tabs:
  * Explorer, Thumbnails, Batch Maintenance, and Async Delete Queue.
  *
  * Copyright (C) 2026 Marc Geppert (Webdesign Geppert)
@@ -26,7 +26,7 @@ final class WDG_CMS_Admin {
 	}
 
 	/**
-	 * Register Products -> Category Suite submenu.
+	 * Register Tools -> Category Suite submenu.
 	 */
 	public static function register_menu() {
 		add_submenu_page(
@@ -59,7 +59,7 @@ final class WDG_CMS_Admin {
 	}
 
 	/**
-	 * Enqueue assets strictly on our Products -> Category Suite screen.
+	 * Enqueue assets strictly on our Tools -> Category Suite screen.
 	 *
 	 * @param string $hook Current admin screen hook.
 	 */
@@ -86,8 +86,13 @@ final class WDG_CMS_Admin {
 					'loading'            => __( 'Loading…', 'wdg-category-manager-suite' ),
 					'errorGeneric'       => __( 'Request failed. Please reload and try again.', 'wdg-category-manager-suite' ),
 					'cancel'             => __( 'Cancel', 'wdg-category-manager-suite' ),
+					'close'              => __( 'Close', 'wdg-category-manager-suite' ),
 					'apply'              => __( 'Apply', 'wdg-category-manager-suite' ),
 					'confirm'            => __( 'Confirm', 'wdg-category-manager-suite' ),
+					'statusPublish'      => __( 'Published', 'wdg-category-manager-suite' ),
+					'statusDraft'        => __( 'Draft', 'wdg-category-manager-suite' ),
+					'statusPending'      => __( 'Pending', 'wdg-category-manager-suite' ),
+					'statusPrivate'      => __( 'Private', 'wdg-category-manager-suite' ),
 					'searchPlaceholder'  => __( 'Search category by name, path, or #ID…', 'wdg-category-manager-suite' ),
 					'noMatches'          => __( 'No matching categories found.', 'wdg-category-manager-suite' ),
 					'selectedLabel'      => __( 'Selected:', 'wdg-category-manager-suite' ),
@@ -127,6 +132,7 @@ final class WDG_CMS_Admin {
 					'addProducts'        => __( 'Also Assign to Category…', 'wdg-category-manager-suite' ),
 					'unlinkProducts'     => __( 'Unlink from Category…', 'wdg-category-manager-suite' ),
 					'perPage'            => __( 'Per page:', 'wdg-category-manager-suite' ),
+					/* translators: 1: Current page number, 2: Total pages, 3: Total matching products. */
 					'pageOf'             => __( 'Page %1$d / %2$d (%3$d)', 'wdg-category-manager-suite' ),
 					'colTitle'           => __( 'Title', 'wdg-category-manager-suite' ),
 					'colSku'             => __( 'SKU', 'wdg-category-manager-suite' ),
@@ -138,12 +144,16 @@ final class WDG_CMS_Admin {
 					'renameTitle'        => __( 'Rename Category / Edit Slug', 'wdg-category-manager-suite' ),
 					'saveChanges'        => __( 'Save Changes', 'wdg-category-manager-suite' ),
 					'deleteConfirmTitle' => __( 'Confirm Category Deletion', 'wdg-category-manager-suite' ),
+					/* translators: 1: Number of categories to delete, 2: Number of products that would lose all categories. */
 					'deleteSummary'      => __( '%1$d category(s) will be deleted · %2$d product(s) would lose all categories.', 'wdg-category-manager-suite' ),
 					'deleteReassignHint' => __( 'Optional: assign orphaned products to a target category (leave empty for none):', 'wdg-category-manager-suite' ),
 					'deleteForever'      => __( 'Delete Permanently', 'wdg-category-manager-suite' ),
 					'deletingProgress'   => __( 'Deleting…', 'wdg-category-manager-suite' ),
+					/* translators: 1: Deleted category count, 2: Remaining category count. */
 					'deletedStats'       => __( 'Deleted: %1$d · Remaining: %2$d', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of descendant categories included in deletion. */
 					'deleteSubcatsNote'  => __( 'includes %d subcategory(s) — will also be deleted', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of categories that could not be deleted. */
 					'deleteStopped'      => __( 'Stopped: %d category(s) could not be deleted.', 'wdg-category-manager-suite' ),
 					'mergeChooseTitle'   => __( 'Merge Categories', 'wdg-category-manager-suite' ),
 					'mergeChooseDesc'    => __( 'Choose the surviving target category (all others will be merged into it and deleted):', 'wdg-category-manager-suite' ),
@@ -151,57 +161,77 @@ final class WDG_CMS_Admin {
 					'continueBtn'        => __( 'Continue', 'wdg-category-manager-suite' ),
 					'mergeConfirmTitle'  => __( 'Confirm Merge', 'wdg-category-manager-suite' ),
 					'mergeTargetLabel'   => __( 'Target:', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of product-category assignments to move. */
 					'mergeWarn'          => __( '%d product assignment(s) will be moved into the target. Source categories will then be deleted and their subcategories reparented.', 'wdg-category-manager-suite' ),
 					'mergingProgress'    => __( 'Merging categories…', 'wdg-category-manager-suite' ),
 					'moveTitle'          => __( 'Move Category', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of selected categories to move. */
 					'moveManyTitle'      => __( 'Move %d Category(s)', 'wdg-category-manager-suite' ),
 					'moveTopLevel'       => __( 'Move to top level (no parent)', 'wdg-category-manager-suite' ),
 					'unlinkTitle'        => __( 'Unlink Products from Category?', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of products to unlink from this category. */
 					'unlinkDesc'         => __( '%d product(s) will be unlinked from this category. Products themselves remain published.', 'wdg-category-manager-suite' ),
+					/* translators: %1$d: Number of products unlinked from the category. */
 					'unlinkedResult'     => __( 'Unlinked %1$d product(s).', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of products left without a category. */
 					'orphanedSuffix'     => __( '(%d now have no category)', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of products whose assignments were updated. */
 					'movedProductsOk'    => __( 'Updated %d product(s).', 'wdg-category-manager-suite' ),
 					'selectTargetErr'    => __( 'Please select a target category.', 'wdg-category-manager-suite' ),
 					'recounting'         => __( 'Recounting categories & refreshing cache…', 'wdg-category-manager-suite' ),
 					// Thumbnails labels.
 					'noThumbsFound'      => __( 'No category thumbnails found.', 'wdg-category-manager-suite' ),
 					'brokenImg'          => __( 'Broken image', 'wdg-category-manager-suite' ),
+					/* translators: %d: Media attachment ID. */
 					'imageIdLabel'       => __( 'Image ID #%d', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of categories using the image. */
 					'usedByCount'        => __( '%d category(s) use this image.', 'wdg-category-manager-suite' ),
 					'replaceSelected'    => __( 'Replace Image on Selected…', 'wdg-category-manager-suite' ),
 					'removeSelected'     => __( 'Remove Image from Selected…', 'wdg-category-manager-suite' ),
 					'selectAll'          => __( 'Select all', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of search matches. */
 					'matchesFound'       => __( '%d matches', 'wdg-category-manager-suite' ),
 					'searchLimit'        => __( 'Showing the first 500 matches. Refine your search to see fewer results.', 'wdg-category-manager-suite' ),
 					'applyImageSelected' => __( 'Assign Image to Selected…', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of selected items. */
 					'selectedCount'      => __( '%d selected', 'wdg-category-manager-suite' ),
 					'chooseImage'        => __( 'Select Category Image', 'wdg-category-manager-suite' ),
 					'confirmThumbSwap'   => __( 'Confirm Bulk Thumbnail Update', 'wdg-category-manager-suite' ),
 					'confirmThumbRemove' => __( 'Confirm Bulk Thumbnail Removal', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of categories receiving the replacement image. */
 					'thumbSwapWarn'      => __( 'This image will be assigned to %d category(s).', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of categories whose thumbnail will be removed. */
 					'thumbRemoveWarn'    => __( 'The thumbnail will be removed from %d category(s).', 'wdg-category-manager-suite' ),
+					/* translators: %d: Number of categories whose thumbnail was updated. */
 					'thumbsUpdated'      => __( 'Updated %d category(s).', 'wdg-category-manager-suite' ),
 					// Maintenance labels.
 					'permalinkApplyLabel' => __( 'Apply previewed repairs', 'wdg-category-manager-suite' ),
 					'permalinkPreviewFirst' => __( 'Create a preview for the current scope first.', 'wdg-category-manager-suite' ),
 					'permalinkConfirm' => __( 'Apply only the repairs shown in this preview? Existing URLs may change, including descendant category URLs. This tool does not create category redirects.', 'wdg-category-manager-suite' ),
+					/* translators: %s: Formatted number of additional repair candidates. */
 					'permalinkRemaining' => __( '%s additional candidates require a fresh preview after this batch.', 'wdg-category-manager-suite' ),
+					/* translators: %s: Formatted number of products excluded by publication status. */
 					'permalinkSkipped' => __( '%s draft, pending, auto-draft, or trashed products were left unchanged.', 'wdg-category-manager-suite' ),
 					'permalinkOldUrl' => __( 'Current URL:', 'wdg-category-manager-suite' ),
 					'permalinkNewUrl' => __( 'Proposed URL:', 'wdg-category-manager-suite' ),
+					/* translators: %s: Formatted number of descendant categories affected by the URL change. */
 					'permalinkDescendants' => __( 'This also affects the URLs of %s descendant categories.', 'wdg-category-manager-suite' ),
+					/* translators: %s: Formatted number of issues requiring manual review. */
 					'permalinkDiagnostics' => __( '%s issues require review; they will not be automatically repaired.', 'wdg-category-manager-suite' ),
+					/* translators: 1: Number of proposed repairs, 2: Total records in the selected scope. */
 					'permalinkPreviewResult' => __( 'Preview: %1$d of %2$d records in scope would be repaired.', 'wdg-category-manager-suite' ),
+					/* translators: 1: Number of affected categories, 2: Total categories in scope. */
 					'previewResult'      => __( 'Dry Run: %1$d of %2$d categories in scope would be affected.', 'wdg-category-manager-suite' ),
-					'previewExtra'       => __( '(%d product assignments)', 'wdg-category-manager-suite' ),
 					'previewNone'        => __( 'Dry Run: 0 categories in scope would be changed.', 'wdg-category-manager-suite' ),
+					/* translators: %s: Display name of the maintenance task. */
 					'maintStartConfirm'  => __( 'Start task "%s" now?', 'wdg-category-manager-suite' ),
 					'maintResetConfirm'  => __( 'Reset saved progress for this task? Already completed changes remain intact.', 'wdg-category-manager-suite' ),
 					'maintDone'          => __( 'Completed.', 'wdg-category-manager-suite' ),
 					'maintPaused'        => __( '(paused)', 'wdg-category-manager-suite' ),
+					/* translators: 1: Processed item count, 2: Total item count, 3: Changed item count. */
 					'maintStatLine'      => __( 'Processed: %1$d/%2$d · Changed: %3$d', 'wdg-category-manager-suite' ),
-					'maintExtraProds'    => __( '· Products unlinked: %d', 'wdg-category-manager-suite' ),
 					'maintResetOk'       => __( 'Progress reset.', 'wdg-category-manager-suite' ),
+					/* translators: %d: HTTP response status code. */
 					'maintServerErr'     => __( 'Server error (%d). Progress is saved — click Resume to continue.', 'wdg-category-manager-suite' ),
 				),
 			)
@@ -215,6 +245,7 @@ final class WDG_CMS_Admin {
 		if ( ! wdg_cms_user_can_manage() ) {
 			wp_die( esc_html__( 'Insufficient permissions.', 'wdg-category-manager-suite' ), 403 );
 		}
+		WDG_CMS_Maintenance::cleanup_retired_options();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab selector.
 		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'explorer';
@@ -453,12 +484,14 @@ final class WDG_CMS_Admin {
 						<?php foreach ( array_slice( $jobs, 0, 200 ) as $j ) : ?>
 							<tr>
 								<td><strong><?php echo esc_html( $j['name'] ); ?></strong> <span class="wdg-cms-muted">#<?php echo (int) $j['id']; ?></span></td>
-								<td><span class="wdg-cms-status-pill is-<?php echo esc_attr( sanitize_html_class( (string) $j['status'] ) ); ?>"><?php echo esc_html( (string) $j['status'] ); ?></span></td>
+								<td><span class="wdg-cms-status-pill is-<?php echo esc_attr( sanitize_html_class( (string) $j['status'] ) ); ?>"><?php echo esc_html( WDG_CMS_Delete_Queue::status_label( (string) $j['status'] ) ); ?></span></td>
 								<td><?php echo (int) $j['attempts']; ?></td>
 								<td><?php echo esc_html( gmdate( 'Y-m-d H:i:s', (int) $j['updated'] ) ); ?></td>
 								<td>
 									<?php if ( ! empty( $j['error'] ) ) : ?>
 										<div class="wdg-cms-error-text"><?php echo esc_html( (string) $j['error'] ); ?></div>
+									<?php elseif ( ! empty( $j['review_note'] ) ) : ?>
+										<div class="wdg-cms-muted"><?php echo esc_html( (string) $j['review_note'] ); ?></div>
 									<?php endif; ?>
 									<?php
 									if ( 'failed' === $j['status'] || ( 'pending' === $j['status'] && 0 === (int) $j['attempts'] ) ) {

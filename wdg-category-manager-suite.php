@@ -1,11 +1,10 @@
 <?php
 /**
  * Plugin Name:       Category Manager & Maintenance Suite for WooCommerce
- * Plugin URI:        https://webdesign-geppert.de/plugins/wdg-category-manager-suite/
+ * Plugin URI:        https://github.com/MarcGeppert/wdg-category-manager-suite
  * Description:       All-in-one WooCommerce catalog management workspace: fast Category Tree Explorer, Thumbnail Audit & Bulk Swap, Resumable Batch Maintenance with Dry-Run Preview, and Async Action Scheduler Delete Queue.
- * Version:           1.1.0
+ * Version:           1.2.1
  * Requires at least: 6.2
- * Tested up to:      7.1
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
  * Author:            Webdesign Geppert
@@ -24,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WDG_CMS_VERSION', '1.1.0' );
+define( 'WDG_CMS_VERSION', '1.2.1' );
 define( 'WDG_CMS_FILE', __FILE__ );
 define( 'WDG_CMS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WDG_CMS_URL', plugin_dir_url( __FILE__ ) );
@@ -94,14 +93,21 @@ register_activation_hook( __FILE__, array( 'WDG_CMS_Delete_Queue', 'activate' ) 
 register_deactivation_hook( __FILE__, array( 'WDG_CMS_Delete_Queue', 'deactivate' ) );
 
 add_action(
-	'plugins_loaded',
+	'init',
 	static function () {
+		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Register bundled translations on init for ZIP/GitHub installs; no remote translation dependency.
 		load_plugin_textdomain(
 			'wdg-category-manager-suite',
 			false,
 			dirname( plugin_basename( __FILE__ ) ) . '/languages'
 		);
+	},
+	0
+);
 
+add_action(
+	'plugins_loaded',
+	static function () {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			add_action(
 				'admin_notices',

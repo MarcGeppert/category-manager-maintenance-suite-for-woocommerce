@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 
 msgid ""
-msgstr "Project-Id-Version: Category Manager & Maintenance Suite for WooCommerce 1.1.0\nReport-Msgid-Bugs-To: https://webdesign-geppert.de/plugins/wdg-category-manager-suite/\nPOT-Creation-Date: 2026-12-20 07:30+0100\nPO-Revision-Date: 2026-12-20 07:30+0100\nLast-Translator: Marc Geppert <marc@webdesign-geppert.com>\nLanguage-Team: Webdesign Geppert\nLanguage: de_DE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: wdg-category-manager-suite\n"
+msgstr "Project-Id-Version: Category Manager & Maintenance Suite for WooCommerce 1.2.0\nReport-Msgid-Bugs-To: https://webdesign-geppert.de/plugins/wdg-category-manager-suite/\nPOT-Creation-Date: 2026-12-21 16:00+0100\nPO-Revision-Date: 2026-12-21 16:00+0100\nLast-Translator: Marc Geppert <marc@webdesign-geppert.com>\nLanguage-Team: Webdesign Geppert\nLanguage: de_DE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Domain: wdg-category-manager-suite\n"
 
 msgid "Category Manager Suite"
 msgstr "Kategorie-Manager-Suite"
@@ -227,7 +227,7 @@ msgid "Move %d Category(s)"
 msgstr "%d Kategorie(n) verschieben"
 
 msgid "Move to top level (no parent)"
-msgstr "Auf oberste Ebene verschieben (kein Elternteil)"
+msgstr "Auf oberste Ebene verschieben (keine übergeordnete Kategorie)"
 
 msgid "Unlink Products from Category?"
 msgstr "Produkte aus Kategorie entfernen?"
@@ -278,7 +278,7 @@ msgid "Showing the first 500 matches. Refine your search to see fewer results."
 msgstr "Die ersten 500 Treffer werden angezeigt. Grenzen Sie die Suche weiter ein."
 
 msgid "Assign Image to Selected…"
-msgstr "Bild den ausgewählten zuweisen…"
+msgstr "Bild den ausgewählten Kategorien zuweisen…"
 
 msgid "%d selected"
 msgstr "%d ausgewählt"
@@ -334,9 +334,6 @@ msgstr "Vorschau: %1$d von %2$d Datensätzen im Bereich würden repariert."
 msgid "Dry Run: %1$d of %2$d categories in scope would be affected."
 msgstr "Vorschau (Dry Run): %1$d von %2$d Kategorien im Bereich wären betroffen."
 
-msgid "(%d product assignments)"
-msgstr "(%d Produktzuordnungen)"
-
 msgid "Dry Run: 0 categories in scope would be changed."
 msgstr "Vorschau (Dry Run): 0 Kategorien im Bereich würden geändert."
 
@@ -354,9 +351,6 @@ msgstr "(pausiert)"
 
 msgid "Processed: %1$d/%2$d · Changed: %3$d"
 msgstr "Verarbeitet: %1$d/%2$d · Geändert: %3$d"
-
-msgid "· Products unlinked: %d"
-msgstr "· Entfernte Produktzuordnungen: %d"
 
 msgid "Progress reset."
 msgstr "Fortschritt zurückgesetzt."
@@ -621,9 +615,6 @@ msgstr "Wählen Sie für die Neuzuordnung eine gültige Kategorie außerhalb der
 msgid "Categories, children or assignments changed after preview. Please preview again."
 msgstr "Kategorien, Unterkategorien oder Zuordnungen haben sich seit der Vorschau geändert. Bitte erstellen Sie eine neue Vorschau."
 
-msgid "Could not save deletion progress. No further changes were made."
-msgstr "Der Löschfortschritt konnte nicht gespeichert werden. Es wurden keine weiteren Änderungen vorgenommen."
-
 msgid "Default product category cannot be deleted."
 msgstr "Die Standardproduktkategorie kann nicht gelöscht werden."
 
@@ -673,7 +664,7 @@ msgid "Collapse Single-Child Chains"
 msgstr "Einzelkind-Ketten auflösen"
 
 msgid "When category B has exactly one child category and zero directly assigned products, promotes its child to B’s parent and deletes B (A → B → C becomes A → C). Runs multiple passes automatically."
-msgstr "Hat Kategorie B genau eine Unterkategorie und keine direkt zugeordneten Produkte, wird das Kind zu B’s Elternteil hochgezogen und B gelöscht (A → B → C wird zu A → C). Führt automatisch mehrere Durchläufe aus."
+msgstr "Hat Kategorie B genau eine Unterkategorie und keine direkt zugeordneten Produkte, wird die Unterkategorie unter die übergeordnete Kategorie von B verschoben und B gelöscht (A → B → C wird zu A → C). Führt automatisch mehrere Durchläufe aus."
 
 msgid "Delete Empty Categories"
 msgstr "Leere Kategorien löschen"
@@ -813,9 +804,6 @@ msgstr "Eine zugeordnete Kategorie hat einen ungültigen Pfad. Bitte manuell pr�
 msgid "The proposed URL cannot be verified independently of custom routing. Review it manually."
 msgstr "Die vorgeschlagene URL kann wegen angepasster URL-Regeln nicht unabhängig überprüft werden. Bitte manuell prüfen."
 
-msgid "The lowest ID keeps each duplicate slug. Later duplicates receive unique slugs, even when their hierarchical URLs differ. Category repairs can also change descendant URLs. Draft and pending product slugs are not repaired. This checks stored routes, not HTTP availability."
-msgstr "Bei doppelten Titelformen behält die niedrigste ID die bisherige Titelform. Weitere Einträge erhalten eindeutige Titelformen, auch wenn ihre hierarchischen URLs unterschiedlich sind. Kategorie-Reparaturen können auch URLs untergeordneter Kategorien ändern. Produktentwürfe und ausstehende Produkte werden nicht repariert. Geprüft werden gespeicherte URL-Regeln, nicht die Erreichbarkeit per HTTP."
-
 msgid "The reviewed scope changed. Create a fresh preview."
 msgstr "Der geprüfte Bereich wurde geändert. Erstellen Sie eine neue Vorschau."
 
@@ -861,9 +849,6 @@ msgstr "Nur vorhandene Produktkategorien können geändert werden."
 msgid "Image or target categories are missing."
 msgstr "Bild oder Zielkategorien fehlen."
 
-msgid "Selected image (ID %d) does not exist."
-msgstr "Das ausgewählte Bild (ID %d) existiert nicht."
-
 msgid "The thumbnail request changed. Please preview again."
 msgstr "Der Auftrag für die Kategoriebilder hat sich geändert. Bitte erstellen Sie eine neue Vorschau."
 
@@ -878,3 +863,54 @@ msgstr "Der Fortschritt konnte nicht gespeichert werden. Laden Sie die Ansicht n
 
 msgid "Category Manager & Maintenance Suite for WooCommerce requires WooCommerce to be installed and active."
 msgstr "Category Manager & Maintenance Suite for WooCommerce erfordert, dass WooCommerce installiert und aktiviert ist."
+
+msgid "A category deletion is still running. Wait for it to finish, then uninstall again."
+msgstr "Eine Kategorielöschung läuft noch. Bitte warten Sie, bis sie abgeschlossen ist, und deinstallieren Sie das Plugin anschließend erneut."
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "Categories changed while loading descriptions. Please retry."
+msgstr "Die Kategorien wurden während des Ladens der Beschreibungen geändert. Bitte versuchen Sie es erneut."
+
+msgid "Categories changed while loading. Please retry."
+msgstr "Die Kategorien wurden während des Ladens geändert. Bitte versuchen Sie es erneut."
+
+msgid "Category cache version could not be read."
+msgstr "Die Version des Kategorie-Caches konnte nicht gelesen werden."
+
+msgid "Category data could not be read."
+msgstr "Die Kategoriedaten konnten nicht gelesen werden."
+
+msgid "Category state re-verified by administrator before retry."
+msgstr "Kategoriestatus vor erneutem Versuch von einem Administrator erneut bestätigt."
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Pending"
+msgstr "Ausstehend"
+
+msgid "Private"
+msgstr "Privat"
+
+msgid "Product not found."
+msgstr "Produkt nicht gefunden."
+
+msgid "Published"
+msgstr "Veröffentlicht"
+
+msgid "Published products (then lowest ID) keep each duplicate slug. Later duplicates receive unique slugs, even when their hierarchical URLs differ. Category repairs can also change descendant URLs. Draft and pending product slugs are not repaired. This checks stored routes, not HTTP availability."
+msgstr "Veröffentlichte Produkte (danach die niedrigste ID) behalten jeden doppelten Slug. Weitere Duplikate erhalten eindeutige Slugs, auch wenn sich ihre hierarchischen URLs unterscheiden. Kategoriereparaturen können auch die URLs von Unterkategorien ändern. Slugs von Entwürfen und ausstehenden Produkten werden nicht repariert. Dies prüft gespeicherte Routen, nicht die HTTP-Erreichbarkeit."
+
+msgid "Running"
+msgstr "Läuft"
+
+msgid "Selected image (ID %d) does not exist or is not a valid image."
+msgstr "Das ausgewählte Bild (ID %d) existiert nicht oder ist kein gültiges Bild."

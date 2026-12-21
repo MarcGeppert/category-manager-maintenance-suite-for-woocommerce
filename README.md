@@ -1,46 +1,56 @@
 # Category Manager & Maintenance Suite for WooCommerce
 
-Read the [plain-language plugin guide](PLUGIN-GUIDE.md) and [version history](CHANGELOG.md).
+**Version 1.2.0 · Webdesign Geppert**
 
-**Author:** Marc Geppert — [Webdesign Geppert](https://webdesign-geppert.de/)  
-**License:** GPL-2.0-or-later  
-**Requires:** WordPress 6.2+, PHP 7.4+, WooCommerce
+## What is this plugin?
 
-All-in-one WooCommerce catalog management workspace (**Tools → Category Suite**) combining four modular tools engineered for large catalogs:
+A catalogue-management workspace that brings category browsing, category images, maintenance and queued deletion together in one place.
 
-1. **Category Tree Explorer** — Cached O(1) direct & recursive counts, server-side jump search, inline rename/slug edit, chunked merge & leaves-first delete, and paginated product browser with hover thumbnails.
-2. **Thumbnail Audit & Bulk Swap** — Visual usage-count grid, category name/path and image filename/alt search, missing/broken thumbnail finder, and 1-click bulk assign/remove via WP Media Library.
-3. **Resumable Batch Maintenance** — Configurable scope root, **Dry-Run Preview**, pause/resume progress, UTF-8 slug transliteration, single-child chain collapse, multi-pass empty pruning, and reviewed category/product permalink repair.
-4. **Async Safe Delete Queue** — Action Scheduler background deletion with immediate storefront hiding, MySQL advisory lock, crash recovery, and multi-cache invalidation.
+It is intended for work across a category tree or a selected branch: finding a problem, understanding its scope and applying the appropriate change.
 
-## Review and recovery behavior
+## Who is this for?
 
-- Explorer deletion and thumbnail changes require a saved preview token belonging to the current user. Previews expire after one hour. Deletion retains exactly the reviewed category IDs and checks term details, children and assignments before each batch; a changed catalogue requires a fresh preview. Rescue categories must be outside the accepted deletion set.
-- Product moves and merges verify the target assignment before unlinking the source. Failed reads, assignments or child moves preserve the source and report errors. Merging from the protected default category continues until all its assignments have moved; the default category itself remains.
-- Maintenance remembers its original category IDs. Missing or invalid roots never select the whole catalogue. Task generations and a database lock prevent overlapping steps, restarts or resets from replacing another job's progress. Pause stops the browser from requesting the next batch; an already running batch may finish. Older saved jobs must be reset before use.
-- Protected or failed deletion candidates are reported without blocking unrelated candidates. Review failures and refresh the preview before retrying them. A lost response can resume the same saved preview; uncertain progress that could not be saved requires a fresh preview.
-- Disabling or deactivating the delete queue cancels pending callbacks and pending job records. Re-enabling it does not restart cancelled work. Uninstall cancels callbacks before removing the queue table and waits for an active queue worker to release its lock.
-- Queued deletions also check their saved term, children and assignment version. Changed categories and legacy jobs require cancellation and a fresh review; failed jobs can be cancelled to restore visibility. Retrying preserves the original accepted version.
+- Catalogue managers maintaining hundreds or thousands of product categories.
+- Shops dealing with imported categories, repeated placeholder images or inconsistent category structures.
+- Agencies performing controlled cleanup and ongoing WooCommerce catalogue maintenance.
 
-Operations use native WordPress taxonomy and metadata APIs. Database locks serialize participating suite operations; they do not make concurrent edits from other plugins or WordPress administration transactional. Review/read-back checks detect conflicts at the checked boundaries. No automatic rollback of already completed partial batches is attempted.
+## What does it do?
+
+**Category Explorer:** Browse a collapsible tree, search by name/path/ID, inspect product counts and open paginated product lists. Rename, create, move or merge categories; add, move or unlink product assignments. Compact cached tree data reduces repeated loading work, and selected categories have readable highlighting.
+
+**Images & Bulk Swap:** See which categories share an image. Search by category name, partial path, image filename/title or alt text, and find missing/broken category images. Preview a replacement or removal for the selected categories before applying it.
+
+**Batch Maintenance:** Work across all categories or a selected branch. Refresh counts/hooks, collapse eligible single-child chains, remove empty categories, normalize slugs, or preview category and product permalink repairs. Progress is processed in batches and can be resumed where supported.
+
+**Deletion Queue:** Review and queue category deletion, hide queued categories through supported storefront paths and process work in background batches. Version checks detect category or assignment changes that happened after the reviewed state.
+
+## What benefits does it bring exactly?
+
+| Everyday problem | Practical benefit |
+|---|---|
+| Reorganization requires repeatedly opening separate category edit pages. | The explorer puts structure, product counts and common actions together. |
+| The same placeholder image is assigned to many categories. | Find its users and replace selected assignments in one reviewed operation. |
+| An import leaves duplicate or malformed slugs. | See proposed repairs with current and proposed URLs before approving them. |
+| A maintenance request is too large to finish comfortably at once. | Bounded batches retain progress and report failures for review. |
+| Another editor changes a category after an operation was reviewed. | Stale-state checks stop supported operations from silently applying the old plan. |
+
+For example, an editor can search a product-line branch, inspect its category images and review permalink issues without running maintenance across the entire shop.
+
+## Where do I use it?
+
+Open **Tools / Werkzeuge → Category Suite**. The German interface contains **Kategorie-Explorer**, **Bilder & Massentausch**, **Batch-Wartung** and **Löschwarteschlange**.
+
+Permalink repair covers category slugs and eligible published, private or scheduled products; draft/pending/trash products are excluded. It checks stored slugs and generated routes, not whether every URL responds successfully over HTTP. Repairs require a current preview and confirmation. Category slug changes can affect descendant URLs, and this tool does not create category redirects automatically.
+
+The former maintenance action that removed products from non-leaf categories has been removed. Category deletion and unlinking do not delete the product records themselves. Already completed changes are not globally rolled back when a later batch fails, so a backup remains useful before structural maintenance. Background deletion also depends on the site's scheduler running.
+
+**Requirements:** WordPress 6.2+, PHP 7.4+ and WooCommerce. English and formal German interfaces are included.
 
 
-## 1.1.0
+## Release and support
 
-Move the workspace to Tools; improve selected-row contrast and cache category reads. Search category images by name, partial path, filename or alt text. Replace non-leaf product unlinking with reviewed category and product permalink repairs.
+Version 1.2.1 is based on the 1.2.0 feature release, with WordPress.org submission preparation.
 
-Permalink repair requires an exact preview and confirmation. It checks stored category and published/private/scheduled product routes, not HTTP availability. Draft/pending products are skipped. Category changes can affect descendant URLs. Custom routing or invalid hierarchy may require manual review; no automatic redirect is promised.
+[Report an issue](https://github.com/MarcGeppert/wdg-category-manager-suite/issues). Do not post passwords or customer data.
 
-## Download and installation
-
-Download the plugin ZIP from [GitHub Releases](https://github.com/MarcGeppert/wdg-category-manager-suite/releases). In WordPress, open **Plugins → Add New → Upload Plugin**, select the ZIP, install it, and activate it. See [the plugin guide](PLUGIN-GUIDE.md) for requirements and use.
-
-## Support and publishing status
-
-Report reproducible problems or feature requests through [GitHub Issues](https://github.com/MarcGeppert/wdg-category-manager-suite/issues). Include your WordPress, PHP, WooCommerce (if applicable), and plugin versions. Do not include passwords, access tokens, or customer data.
-
-WordPress.org author: [geppert](https://profiles.wordpress.org/geppert/). This repository does not imply WordPress.org directory approval. GitHub releases alone do not enable automatic updates in WordPress.
-
-## License
-
-GPL-2.0-or-later. See [LICENSE](LICENSE) for the GNU GPL version 2 text; the plugin may be used under version 2 or any later version.
+Licensed under GPL-2.0-or-later; see [LICENSE](LICENSE). WordPress.org contributor: [geppert](https://profiles.wordpress.org/geppert/).

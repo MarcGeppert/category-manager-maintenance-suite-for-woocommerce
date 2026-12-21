@@ -1,44 +1,69 @@
-# Category Manager & Maintenance Suite — changes from 1.0.0 to 1.1.0
+# Category Manager & Maintenance Suite — Changelog
 
-## 1.0.0 — initial build
+## 1.2.1 — WordPress.org submission preparation
 
-Introduced the four-tab workspace: tree explorer, category-image audit/bulk swap, scoped batch maintenance and queued deletion. Maintenance originally included removal of product assignments from non-leaf categories.
+Prepare WordPress.org submission metadata, correct the contributor account, include the GPL license, and tidy release documentation. Preserve the 1.2.0 feature fixes.
 
-## 1.0.1 — reviewed scope and verified writes
+## 1.2.0
 
-- Bound deletion to the reviewed scope and rejected stale state.
-- Protected product transfers, merge boundaries, rescue targets and thumbnail updates against invalid targets, taxonomy mismatches and failed reads/writes.
-- Added job-generation checks and locking so an older browser action could not silently control a replacement job.
-- Improved progress handling and cancelled queued work when the relevant functionality or plugin was removed.
+### Performance & Scalability
+- Added ref-counted batch-suspended invalidation (`suspend_invalidation()` / `resume_invalidation()`) to `WDG_CMS_Tree_Service` and applied it across Explorer, Maintenance, Permalink Repair, and Delete Queue loops so caches flush once per batch instead of per item.
+- Changed `WDG_CMS_Tree_Service::get_data()` to default `$include_descriptions = false` so tree browsing, thumbnail audits, and previews avoid loading category descriptions into memory unnecessarily.
+- Stopped invalidating the thumbnail map cache on unrelated product saves; thumbnail cache now clears only on thumbnail metadata updates and `delete_product_cat`.
+- Fixed tree search sorting so matches are ranked and sorted before slicing rather than truncated in database ID order.
+- Eliminated $O(N^2)$ scans in `WDG_CMS_Permalink_Repair` by building `$slug_index` and `$children_map` once per request, and dropped unused `tt.description` from bulk snapshots.
+- Replaced the N+1 missing-thumbnail audit loop with a single SQL query (`LEFT JOIN` against `wp_posts` and `_wp_attached_file`), primed attachment caches for paginated thumbnail grids and search results, and computed category paths lazily.
+- Added an autoloaded active-queue option flag (`wdg_cms_queue_has_active`) so storefront requests execute zero SQL queries when the delete queue is empty.
+- Deferred `schedule()` and `purge_cache()` in bulk delete-queue enqueueing to run once after the loop, and scheduled the 120s worker watchdog only when pending or running jobs remain.
+- Moved retired `nonleaf` option cleanup out of every-request `init()` into a one-time lazy cleanup on the suite workspace.
 
-## 1.0.2 — recheck identity during maintenance
+### Data Integrity & Reliability
+- Caught `Throwable` around `WDG_CMS_Tree_Service::get_data()` across Explorer, Thumbnails, and Maintenance so transient DB read failures return localized JSON errors instead of HTTP 500.
+- Prioritized live `publish` products over `future` and `private` products when choosing which duplicate product keeps its slug.
+- Rejected double-encoded slugs (`%25xx`) in permalink validation and cleanly truncated long Unicode slugs on character boundaries instead of falling back to generic `product-{id}` / `category-{id}` slugs.
+- Fixed Explorer `ajax_prod_unlink()` and `ajax_prod_move()` to pass `term_taxonomy_id` to `wp_update_term_count_now()`, verify `true === wp_remove_object_terms()`, and verify `product` post types.
+- Added `catalogue` locking and uncached deletion verification to Explorer `ajax_merge()`.
+- Ordered Explorer multi-delete and Maintenance empty-category cleanup leaves-first (deepest descendants first), validated batch-local `term_version()` entries with single-per-batch checkpointing, excluded WooCommerce's protected default category from false stale-state failures, optimized orphan-product lookup via an indexed semi-join, and added a time budget for orphan transfers.
+- Refreshed the full promoted child identity (including slug) in single-child chain collapse (`do_collapse()`), and aligned dry-run previews for empty and collapse tasks with execution checks.
+- Fixed the Delete Queue "Retry After Review" deadlock by re-snapshotting the current verified category state when an administrator explicitly retries a failed job.
+- Validated `wp_attachment_is_image()` on thumbnail bulk swaps and handled whitespace cleanly in assigned-image searches.
 
-- Rechecked accepted scopes and category identities before destructive steps.
-- Reported failed and partially completed operations rather than treating them as successful.
-- Used term-taxonomy IDs correctly when recounting categories.
-- Required older incompatible maintenance jobs to be reset and started again.
+### Admin UI, i18n & Standards
+- Added guaranteed Close buttons on Explorer Delete and Merge progress modals on error or stop.
+- Fixed Explorer `refreshBranch()` badge preservation and expanded toggle icon, merge branch refresh target, recount button re-enabling via `.always()`, thumbnail search result refresh after swaps, thumbnail card request-ticket ordering, permalink Apply button re-enabling on transient errors, and maintenance error text persistence.
+- Improved selected-row badge contrast in `assets/admin.css`.
+- Moved `load_plugin_textdomain()` to `init`, localized Delete Queue status pills, Explorer product status badges, uninstall lock messages, and tree-service runtime errors across English and formal German (`de_DE` / `de_DE_formal`).
+- Added full WordPress.org Plugin Check (`phpcs`) compliance for all direct `$wpdb` calls and input unslashing/sanitization.
 
-## 1.0.3 — verify deletion and bound the former cleanup
+## 1.1.0
+
+- Moved the workspace to **Tools → Category Suite** and improved selected-row contrast in the Explorer tree.
+- Added compact tree caching, targeted invalidation, and batched product-list reads.
+- Expanded thumbnail search to category name, partial category path, attachment filename/title, and alt text with a result-limit notice.
+- Replaced non-leaf product unlinking with separate category and product permalink repair tools featuring exact before/after slug and URL previews and explicit confirmation.
+- Added checks for duplicate/malformed slugs, changed records/settings, occupied replacement slugs, malformed hierarchy, encoded dot segments, and reserved endpoints while preserving valid unique Unicode slugs.
+- Added complete formal German translations for all new workflows.
+
+## 1.0.3
 
 - Checked uncached database state before marking queued category deletion complete.
-- Limited the former non-leaf assignment cleanup to bounded assignment batches with deadline checks and resumable progress.
+- Bounded batch processing with deadline checks and resumable progress.
 
-That non-leaf cleanup improvement belongs to the historical release. The action was subsequently removed in 1.1.0 at the owner's request.
+## 1.0.2
 
-## 1.1.0 — performance and catalogue usability
+- Rechecked accepted scopes and category identities before destructive maintenance steps.
+- Reported failed and partially completed operations explicitly.
+- Used `term_taxonomy_id` when recounting categories.
 
-- Moved the workspace to Tools / Werkzeuge and fixed blue-on-blue selected-category text.
-- Added compact tree caching, relevant invalidation and bounded page-local reads. Product-list data loading was reduced to a small number of batched reads.
-- Expanded image search to category name, partial category path, attachment filename/title and alt text. Optimized the assigned-image lookup and added a result-limit notice.
-- Removed the non-leaf assignment-removal task and retired its saved job state.
-- Added separate category and product permalink checks with exact before/after slugs and URLs, reviewed scope and confirmation before applying repairs.
-- Added checks for duplicate/malformed slugs, changed records/settings, occupied replacement slugs, malformed hierarchy, encoded dot segments and reserved endpoints.
-- Preserved valid unique Unicode/encoded slugs; this repair mode is separate from the existing ASCII-normalization tool.
-- Verified product status/content and category identity after repairs. Affected descendants and cases requiring manual routing review are reported.
-- Added corresponding German translations and cleanup for new stored state.
+## 1.0.1
 
-Permalink previews are bounded to 100 proposed repairs; further candidates require a fresh preview. The lowest ID keeps a duplicate slug and later duplicates receive replacements, even when their hierarchical URLs differ. Draft/pending/trash products are excluded. This checks stored routes, not HTTP availability, and does not create category redirects automatically.
+- Bound deletion and thumbnail operations to expiring, user-bound preview tokens and rejected stale state.
+- Protected product transfers, merge boundaries, and rescue targets against invalid targets and failed reads/writes.
+- Added job-generation checks and database locking to serialize concurrent operations.
+- Cancelled pending queue work on disable or deactivation.
 
-## Documentation delivery
+## 1.0.0
 
-Added the human guide and this history. Executable behavior remains the verified 1.1.0 build.
+- Initial public release by Marc Geppert (Webdesign Geppert).
+- Unified 4-tab workspace: Tree Explorer, Thumbnail Audit & Bulk Swap, Resumable Batch Maintenance with Dry-Run Preview & Scope Picker, and Async Safe Delete Queue.
+- Complete English and formal German (`de_DE` / `de_DE_formal`) translations.

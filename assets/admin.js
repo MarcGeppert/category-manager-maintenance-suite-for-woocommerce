@@ -34,6 +34,7 @@ jQuery(function ($) {
         var msg = (xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.msg) || i18n.errorGeneric;
         showToast(msg, true);
         $('#wdg-del-prog, #wdg-merge-prog').text(msg);
+        $('#wdg-prog-footer').prop('hidden', false);
       });
     if (readable) {
       pendingReads.set(key, request);
@@ -243,10 +244,12 @@ jQuery(function ($) {
         }
         var d = r.data;
         var $node = $li.find('>.wdg-cms-node');
-        var tog = d.children.length ? ($li.find('>ul').length ? '▼' : '▶') : '';
+        var tog = d.children.length ? '▼' : '';
+        var badge = d.badge ? '<span class="wdg-cms-badge">' + esc(d.badge) + '</span> ' : '';
         $node.attr('class', 'wdg-cms-node' + (d.is_leaf ? ' is-leaf' : '') + ($node.hasClass('sel') ? ' sel' : ''));
         $node.html(
           '<span class="wdg-cms-toggle">' + tog + '</span>' +
+          badge +
           '<span class="nm">' + esc(d.name) + '</span> ' +
           '<span class="cnt">' + d.counts.rec_pub + '</span>' +
           (d.counts.rec_draft > 0 ? ' / <span class="dr">' + d.counts.rec_draft + '</span>' : '')
@@ -422,6 +425,16 @@ jQuery(function ($) {
       });
     }
 
+    function statusLabel(st) {
+      var map = {
+        publish: i18n.statusPublish || st,
+        draft: i18n.statusDraft || st,
+        pending: i18n.statusPending || st,
+        private: i18n.statusPrivate || st
+      };
+      return map[st] || st;
+    }
+
     function loadProducts(id, page) {
       var ticket = ++productRequest;
       var per = $('#wdg-prod-per').val() || 20;
@@ -436,7 +449,7 @@ jQuery(function ($) {
               '<td><input type="checkbox" class="wdg-prod-check" value="' + p.id + '"' + (PRODSEL[p.id] ? ' checked' : '') + '></td>' +
               '<td><a href="' + esc(p.edit) + '" target="_blank" rel="noopener noreferrer" class="wdg-prod-hover" data-id="' + p.id + '">' + esc(p.title) + '</a></td>' +
               '<td>' + esc(p.sku || '') + '</td>' +
-              '<td><span class="wdg-cms-badge ' + esc(p.status) + '">' + esc(p.status) + '</span></td>' +
+              '<td><span class="wdg-cms-badge ' + esc(p.status) + '">' + esc(statusLabel(p.status)) + '</span></td>' +
               '<td>' + p.id + '</td>' +
             '</tr>'
           );
@@ -604,7 +617,10 @@ jQuery(function ($) {
             $('.wdg-cms-modal-card').html(
               '<h2>' + esc(i18n.deletingProgress) + '</h2>' +
               '<div class="wdg-cms-progwrap"><div class="wdg-cms-progbar" id="wdg-del-bar"></div></div>' +
-              '<div id="wdg-del-prog"></div>'
+              '<div id="wdg-del-prog"></div>' +
+              '<div class="wdg-cms-modal-footer" id="wdg-prog-footer" hidden>' +
+                '<button type="button" class="button" id="wdg-modal-cancel">' + esc(i18n.close || i18n.cancel || 'Close') + '</button>' +
+              '</div>'
             );
             var first = 1;
             var totalDeleted = 0;
@@ -613,6 +629,7 @@ jQuery(function ($) {
               post('wdg_cms_exp_delete', { ids: ids, confirm: 1, token: p.token, first: first, reassign: reassign, batch: 15 }).done(function (r2) {
                 if (!r2 || !r2.success) {
                   $('#wdg-del-prog').text((r2 && r2.data && r2.data.msg) || i18n.errorGeneric);
+                  $('#wdg-prog-footer').prop('hidden', false);
                   return;
                 }
                 first = 0;
@@ -624,6 +641,7 @@ jQuery(function ($) {
                 if (!r2.data.done && (r2.data.stopped || (!r2.data.progress && r2.data.deleted === 0))) {
                   var errs = (r2.data.errors || []).join(' | ');
                   $('#wdg-del-prog').text(fmt(i18n.deleteStopped, r2.data.remaining) + (errs ? ' ' + errs : ''));
+                  $('#wdg-prog-footer').prop('hidden', false);
                   return;
                 }
                 if (!r2.data.done) { setTimeout(step, 50); return; }
@@ -679,16 +697,38 @@ jQuery(function ($) {
               '<div class="wdg-cms-warn-box">' + esc(fmt(i18n.mergeWarn, p.move_total)) + '</div>',
               i18n.mergeBtn,
               function () {
-                $('.wdg-cms-modal-card').html('<h2>' + esc(i18n.mergingProgress) + '</h2><div id="wdg-merge-prog"></div>');
+                $('.wdg-cms-modal-card').html(
+                  '<h2>' + esc(i18n.mergingProgress) + '</h2>' +
+                  '<div id="wdg-merge-prog"></div>' +
+                  '<div class="wdg-cms-modal-footer" id="wdg-prog-footer" hidden>' +
+                    '<button type="button" class="button" id="wdg-modal-cancel">' + esc(i18n.close || i18n.cancel || 'Close') + '</button>' +
+                  '</div>'
+                );
                 (function step() {
                   post('wdg_cms_exp_merge', { sources: sources, target: target, confirm: 1 }).done(function (r2) {
-                    if (!r2 || !r2.success) { showToast((r2 && r2.data && r2.data.msg) || i18n.errorGeneric, true); closeModal(); return; }
-                    if ((r2.data.errors || []).length) { $('#wdg-merge-prog').text(r2.data.errors.join(' | ')); return; }
-                    if (!r2.data.done && !r2.data.moved && !r2.data.deleted) { $('#wdg-merge-prog').text(i18n.errorGeneric); return; }
+                    if (!r2 || !r2.success) {
+                      var errMsg = (r2 && r2.data && r2.data.msg) || i18n.errorGeneric;
+                      showToast(errMsg, true);
+                      $('#wdg-merge-prog').text(errMsg);
+                      $('#wdg-prog-footer').prop('hidden', false);
+                      return;
+                    }
+                    if ((r2.data.errors || []).length) {
+                      $('#wdg-merge-prog').text(r2.data.errors.join(' | '));
+                      $('#wdg-prog-footer').prop('hidden', false);
+                      return;
+                    }
+                    if (!r2.data.done && !r2.data.moved && !r2.data.deleted) {
+                      $('#wdg-merge-prog').text(i18n.errorGeneric);
+                      $('#wdg-prog-footer').prop('hidden', false);
+                      return;
+                    }
                     if (!r2.data.done) { setTimeout(step, 50); return; }
                     closeModal();
                     KIDSEL = {};
-                    refreshBranch(CUR_PARENT, function () { selectInTree(target); showDetail(target); });
+                    var mergedOpen = sources.map(String).indexOf(String(CUR_ID)) > -1;
+                    var branchToRefresh = mergedOpen ? CUR_PARENT : CUR_ID;
+                    refreshBranch(branchToRefresh, function () { selectInTree(target); showDetail(target); });
                   });
                 })();
               }
@@ -785,10 +825,11 @@ jQuery(function ($) {
       var $b = $(this).prop('disabled', true);
       showToast(i18n.recounting, false);
       post('wdg_cms_exp_recount', {}).done(function (r) {
-        $b.prop('disabled', false);
         showToast((r && r.data && r.data.msg) || i18n.errorGeneric, !(r && r.success));
         loadTree();
         if (CUR_ID) showDetail(CUR_ID);
+      }).always(function () {
+        $b.prop('disabled', false);
       });
     });
 
@@ -800,6 +841,8 @@ jQuery(function ($) {
   // =========================================================================
   if (cfg.tab === 'thumbnails' && $('#wdg-th-grid').length) {
     var TH_PAGE = 1;
+    var LAST_TH_SEARCH = null;
+    var thumbUsersRequest = 0;
 
     function loadThumbGrid(page) {
       TH_PAGE = page || 1;
@@ -846,6 +889,9 @@ jQuery(function ($) {
               showToast(fmt(i18n.thumbsUpdated, r2.data.changed), false);
               loadThumbGrid(TH_PAGE);
               $('#wdg-th-detail').prop('hidden', true);
+              if (LAST_TH_SEARCH && !$('#wdg-th-searchres').prop('hidden')) {
+                runThumbSearch(LAST_TH_SEARCH);
+              }
             });
           }, removeMode);
         });
@@ -868,9 +914,11 @@ jQuery(function ($) {
       var ticket = ++thumbSearchRequest;
       var q = $.trim($('#wdg-th-search').val());
       if (mode !== 'missing' && !q) {
+        LAST_TH_SEARCH = null;
         $('#wdg-th-searchres').prop('hidden', true);
         return;
       }
+      LAST_TH_SEARCH = mode;
       $('#wdg-th-searchinfo').text(i18n.loading);
       post('wdg_cms_th_search', { mode: mode, q: q }).done(function (r) {
         if (ticket !== thumbSearchRequest) return;
@@ -904,10 +952,12 @@ jQuery(function ($) {
       .on('click', '#wdg-th-next', function () { loadThumbGrid(TH_PAGE + 1); });
 
     $('#wdg-th-grid').on('click', '.wdg-cms-thumb-card', function () {
+      var ticket = ++thumbUsersRequest;
       $('.wdg-cms-thumb-card').removeClass('active');
       $(this).addClass('active');
       var aid = $(this).data('id');
       post('wdg_cms_th_users', { attach_id: aid }).done(function (r) {
+        if (ticket !== thumbUsersRequest) return;
         if (!r || !r.success) return;
         var rows = r.data.terms.map(function (t) {
           return '<div class="wdg-cms-thumb-row"><input type="checkbox" class="wdg-th-term" value="' + t.id + '" checked> <span><strong>' + esc(t.name) + '</strong> (#' + t.id + ')<br><small class="wdg-cms-muted">' + esc(t.path) + '</small></span></div>';
@@ -1049,7 +1099,6 @@ jQuery(function ($) {
       var statText =
         (ps.status === 'done' ? i18n.maintDone + ' ' : '') +
         fmt(i18n.maintStatLine, ps.processed, ps.total, ps.changed) +
-        (ps.extra ? ' ' + fmt(i18n.maintExtraProds, ps.extra) : '') +
         (active && !running ? ' ' + i18n.maintPaused : '');
       $c.find('.wdg-mt-stat').text(statText + ((ps.errors || []).length ? ' ' + ps.errors.join(' | ') : ''));
       $c.find('.mt-start').prop('hidden', active);
@@ -1058,7 +1107,7 @@ jQuery(function ($) {
       $c.find('.mt-reset').prop('hidden', false);
     }
 
-    function loadMaintStatus() {
+    function loadMaintStatus(cb) {
       post('wdg_cms_mt_status', {}).done(function (r) {
         if (!r || !r.success) return;
         $('.wdg-mt-card').each(function () {
@@ -1066,6 +1115,7 @@ jQuery(function ($) {
           var info = r.data[task] || {};
           renderTaskCard(this, info.state, info.lastrun);
         });
+        if (cb) cb();
       });
     }
 
@@ -1080,10 +1130,13 @@ jQuery(function ($) {
         post('wdg_cms_mt_step', { task: task, job: job }).done(function (r) {
           if (LOOP[task] !== run) return;
           if (!r || !r.success) {
-            $(card).find('.wdg-mt-stat').text((r && r.data && r.data.msg) || i18n.errorGeneric);
+            var errMsg = (r && r.data && r.data.msg) || i18n.errorGeneric;
             LOOP[task] = false;
-            showToast((r && r.data && r.data.msg) || i18n.errorGeneric, true);
-            loadMaintStatus();
+            showToast(errMsg, true);
+            $(card).find('.wdg-mt-stat').text(errMsg);
+            loadMaintStatus(function () {
+              $(card).find('.wdg-mt-stat').text(errMsg);
+            });
             return;
           }
           renderTaskCard(card, r.data, $(card).find('.lr').text());
@@ -1120,8 +1173,7 @@ jQuery(function ($) {
           return;
         }
         if (!d.affected) { $box.text(i18n.previewNone); return; }
-        var header = '<strong>' + esc(fmt(i18n.previewResult, d.affected, d.scope_total)) +
-          (d.extra ? ' ' + esc(fmt(i18n.previewExtra, d.extra)) : '') + '</strong>';
+        var header = '<strong>' + esc(fmt(i18n.previewResult, d.affected, d.scope_total)) + '</strong>';
         var samples = (d.samples || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
         $box.html(header + (samples ? '<ul style="margin:6px 0 0 18px">' + samples + '</ul>' : ''));
       }).fail(function () { if ($card.data('preview-request') === request && SCOPE_ROOT === scope) $box.text(i18n.errorGeneric); });
@@ -1142,7 +1194,18 @@ jQuery(function ($) {
         $card.removeData('permalink-review').data('preview-request', {});
         renderTaskCard($card[0], r.data, $card.find('.lr').text());
         runMaintLoop(task, $card[0]);
-      }).fail(function () { showToast(i18n.errorGeneric, true); }).always(function () { if (!permalinkTask(task)) $card.find('.mt-start').prop('disabled', false); });
+      }).fail(function () {
+        showToast(i18n.errorGeneric, true);
+      }).always(function () {
+        if (!permalinkTask(task)) {
+          $card.find('.mt-start').prop('disabled', false);
+        } else {
+          var rev = $card.data('permalink-review');
+          if (rev && rev.scope === SCOPE_ROOT) {
+            $card.find('.mt-start').prop('disabled', false);
+          }
+        }
+      });
     }).on('click', '.mt-resume', function () {
       var $card = $(this).closest('.wdg-mt-card');
       runMaintLoop($card.data('task'), $card[0]);

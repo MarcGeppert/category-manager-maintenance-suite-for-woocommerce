@@ -580,9 +580,13 @@
   font-size: 12px;
 }
 
-/* Keep every label readable in a selected explorer row, including leaves. */
+/* Keep every label readable in a selected explorer row, including leaves and badges. */
 .wdg-cms-left .wdg-cms-node.sel .nm,
 .wdg-cms-left .wdg-cms-node.sel .cnt,
 .wdg-cms-left .wdg-cms-node.sel .dr,
 .wdg-cms-left .wdg-cms-node.sel .wdg-cms-toggle,
 .wdg-cms-left .wdg-cms-node.sel a { color: #fff; }
+.wdg-cms-left .wdg-cms-node.sel .wdg-cms-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}

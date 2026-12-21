@@ -26,6 +26,9 @@ final class WDG_CMS_Tree_Service {
 	private static $descriptions_loaded = false;
 	private static $revision = 0;
 	private static $cache_writable = true;
+	private static $suspend_depth = 0;
+	private static $dirty = false;
+	private static $thumb_dirty = false;
 
 	/** Clear process-local data without invalidating another site's cache. */
 	public static function reset_request_cache() {
@@ -34,9 +37,40 @@ final class WDG_CMS_Tree_Service {
 		++self::$revision;
 	}
 
+	/**
+	 * Suspend persistent cache invalidation writes during a batch loop.
+	 * Must be paired with resume_invalidation() inside a try/finally block.
+	 */
+	public static function suspend_invalidation() {
+		++self::$suspend_depth;
+	}
+
+	/**
+	 * Resume persistent cache invalidation, flushing once when the outermost batch finishes.
+	 *
+	 * @param bool $force_invalidate Force invalidation even if no hook fired during the batch.
+	 */
+	public static function resume_invalidation( $force_invalidate = false ) {
+		if ( self::$suspend_depth > 0 ) {
+			--self::$suspend_depth;
+		}
+		if ( 0 === self::$suspend_depth ) {
+			if ( self::$thumb_dirty ) {
+				self::$thumb_dirty = false;
+				delete_transient( WDG_CMS_THUMB_CACHE_KEY );
+			}
+			if ( self::$dirty || $force_invalidate ) {
+				self::$dirty = false;
+				self::invalidate();
+			}
+		}
+	}
+
 	/** Taxonomy assignments can change independently of saving the product. */
 	public static function on_relationship_change( $object_id, $terms, $taxonomy ) {
-		if ( 'product_cat' === $taxonomy ) { self::invalidate(); }
+		if ( 'product_cat' === $taxonomy ) {
+			self::invalidate();
+		}
 	}
 
 	public static function on_terms_set( $object_id, $terms, $term_taxonomy_ids, $taxonomy ) {
@@ -44,23 +78,34 @@ final class WDG_CMS_Tree_Service {
 	}
 
 	public static function on_status_change( $new_status, $old_status, $post ) {
-		if ( $new_status !== $old_status && 'product' === $post->post_type ) { self::invalidate(); }
+		if ( $new_status !== $old_status && 'product' === $post->post_type ) {
+			self::invalidate();
+		}
 	}
 
 	public static function on_deleted_post( $post_id, $post ) {
-		if ( $post && 'product' === $post->post_type ) { self::invalidate(); }
+		if ( $post && 'product' === $post->post_type ) {
+			self::invalidate();
+		}
 	}
 
 	private static function generation() {
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", WDG_CMS_TREE_CACHE_KEY . '_generation' ) );
-		if ( ! empty( $wpdb->last_error ) ) { throw new RuntimeException( 'Category cache version could not be read.' ); }
+		if ( ! empty( $wpdb->last_error ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal plain-text exception; caught for JSON, textContent, escaped admin output, or WP-CLI. Escape at the output context.
+			throw new RuntimeException( __( 'Category cache version could not be read.', 'wdg-category-manager-suite' ) );
+		}
 		return null === $value ? '0' : (string) $value;
 	}
 
 	private static function assert_rows( $rows ) {
 		global $wpdb;
-		if ( ! is_array( $rows ) || ! empty( $wpdb->last_error ) ) { throw new RuntimeException( 'Category data could not be read.' ); }
+		if ( ! is_array( $rows ) || ! empty( $wpdb->last_error ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal plain-text exception; caught for JSON, textContent, escaped admin output, or WP-CLI. Escape at the output context.
+			throw new RuntimeException( __( 'Category data could not be read.', 'wdg-category-manager-suite' ) );
+		}
 	}
 
 	/**
@@ -69,7 +114,7 @@ final class WDG_CMS_Tree_Service {
 	public static function init() {
 		add_action( 'created_product_cat', array( __CLASS__, 'invalidate' ), 10, 0 );
 		add_action( 'edited_product_cat', array( __CLASS__, 'invalidate' ), 10, 0 );
-		add_action( 'delete_product_cat', array( __CLASS__, 'invalidate' ), 10, 0 );
+		add_action( 'delete_product_cat', array( __CLASS__, 'on_delete_product_cat' ), 10, 0 );
 		add_action( 'save_post_product', array( __CLASS__, 'invalidate' ), 20, 0 );
 		add_action( 'before_delete_post', array( __CLASS__, 'on_delete_post' ), 20, 1 );
 		add_action( 'deleted_post', array( __CLASS__, 'on_deleted_post' ), 20, 2 );
@@ -77,6 +122,18 @@ final class WDG_CMS_Tree_Service {
 		add_action( 'deleted_term_relationships', array( __CLASS__, 'on_relationship_change' ), 20, 3 );
 		add_action( 'transition_post_status', array( __CLASS__, 'on_status_change' ), 20, 3 );
 		add_action( 'switch_blog', array( __CLASS__, 'reset_request_cache' ), 10, 0 );
+	}
+
+	/**
+	 * Invalidate tree and thumbnail caches when a product category is deleted.
+	 */
+	public static function on_delete_product_cat() {
+		if ( self::$suspend_depth > 0 ) {
+			self::$thumb_dirty = true;
+		} else {
+			delete_transient( WDG_CMS_THUMB_CACHE_KEY );
+		}
+		self::invalidate();
 	}
 
 	/**
@@ -94,55 +151,81 @@ final class WDG_CMS_Tree_Service {
 	 * Clear request and transient tree caches.
 	 */
 	public static function invalidate() {
-		global $wpdb;
 		self::reset_request_cache();
-		$changed = $wpdb->query( $wpdb->prepare(
-			"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '1', 'no') ON DUPLICATE KEY UPDATE option_value = CAST(option_value AS UNSIGNED) + 1",
-			WDG_CMS_TREE_CACHE_KEY . '_generation'
-		) );
-		if ( false === $changed ) { self::$cache_writable = false; }
+		if ( self::$suspend_depth > 0 ) {
+			self::$dirty = true;
+			return;
+		}
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$changed = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '1', 'no') ON DUPLICATE KEY UPDATE option_value = CAST(option_value AS UNSIGNED) + 1",
+				WDG_CMS_TREE_CACHE_KEY . '_generation'
+			)
+		);
+		if ( false === $changed ) {
+			self::$cache_writable = false;
+		}
 		delete_transient( WDG_CMS_TREE_CACHE_KEY . '_compact_v2' );
 		delete_transient( WDG_CMS_TREE_CACHE_KEY );
-		delete_transient( WDG_CMS_THUMB_CACHE_KEY );
 	}
 
 	/**
 	 * Load or build the complete tree + product counts map in 2 fast SQL queries.
 	 *
+	 * @param bool $include_descriptions Whether to also load category descriptions.
 	 * @return array<string,mixed>
 	 */
-	public static function get_data( $include_descriptions = true ) {
+	public static function get_data( $include_descriptions = false ) {
 		if ( null === self::$data ) {
 			for ( $attempt = 0; $attempt < 2; ++$attempt ) {
-				$revision = self::$revision;
+				$revision   = self::$revision;
 				$generation = self::generation();
-				$cached = self::$cache_writable ? get_transient( WDG_CMS_TREE_CACHE_KEY . '_compact_v2' ) : false;
+				$cached     = self::$cache_writable ? get_transient( WDG_CMS_TREE_CACHE_KEY . '_compact_v2' ) : false;
 				if ( is_array( $cached ) && isset( $cached['_generation'], $cached['terms'], $cached['children'], $cached['direct_pub'], $cached['direct_draft'], $cached['rec_pub'], $cached['rec_draft'], $cached['desc_count'] ) && $cached['_generation'] === $generation ) {
 					$data = $cached;
 				} else {
-					$data = self::build_compact_data();
+					$data                = self::build_compact_data();
 					$data['_generation'] = $generation;
 				}
-				if ( $revision !== self::$revision || $generation !== self::generation() ) { continue; }
-				if ( $cached !== $data && self::$cache_writable ) { set_transient( WDG_CMS_TREE_CACHE_KEY . '_compact_v2', $data, 5 * MINUTE_IN_SECONDS ); }
+				if ( $revision !== self::$revision || $generation !== self::generation() ) {
+					continue;
+				}
+				if ( $cached !== $data && self::$cache_writable ) {
+					set_transient( WDG_CMS_TREE_CACHE_KEY . '_compact_v2', $data, 5 * MINUTE_IN_SECONDS );
+				}
 				// Check again after publication hooks: a newer invalidation makes this payload unusable.
-				if ( $revision !== self::$revision || $generation !== self::generation() ) { continue; }
+				if ( $revision !== self::$revision || $generation !== self::generation() ) {
+					continue;
+				}
 				self::$data = $data;
 				break;
 			}
-			if ( null === self::$data ) { throw new RuntimeException( 'Categories changed while loading. Please retry.' ); }
+			if ( null === self::$data ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal plain-text exception; caught for JSON, textContent, escaped admin output, or WP-CLI. Escape at the output context.
+				throw new RuntimeException( __( 'Categories changed while loading. Please retry.', 'wdg-category-manager-suite' ) );
+			}
 		}
 		if ( $include_descriptions && ! self::$descriptions_loaded ) {
 			global $wpdb;
 			$revision = self::$revision;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT term_id, description FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s", 'product_cat' ) );
 			self::assert_rows( $rows );
-			if ( $revision !== self::$revision ) { throw new RuntimeException( 'Categories changed while loading descriptions. Please retry.' ); }
-			foreach ( self::$data['terms'] as &$term ) { $term['description'] = ''; }
+			if ( $revision !== self::$revision ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal plain-text exception; caught for JSON, textContent, escaped admin output, or WP-CLI. Escape at the output context.
+				throw new RuntimeException( __( 'Categories changed while loading descriptions. Please retry.', 'wdg-category-manager-suite' ) );
+			}
+			foreach ( self::$data['terms'] as &$term ) {
+				$term['description'] = '';
+			}
 			unset( $term );
 			foreach ( $rows as $row ) {
 				$id = (int) $row->term_id;
-				if ( isset( self::$data['terms'][ $id ] ) ) { self::$data['terms'][ $id ]['description'] = (string) $row->description; }
+				if ( isset( self::$data['terms'][ $id ] ) ) {
+					self::$data['terms'][ $id ]['description'] = (string) $row->description;
+				}
 			}
 			self::$descriptions_loaded = true;
 		}
@@ -169,9 +252,9 @@ final class WDG_CMS_Tree_Service {
 		$terms    = array();
 		$children = array();
 		foreach ( (array) $term_rows as $row ) {
-			$id           = (int) $row->term_id;
-			$parent       = (int) $row->parent;
-			$terms[ $id ] = array(
+			$id                    = (int) $row->term_id;
+			$parent                = (int) $row->parent;
+			$terms[ $id ]          = array(
 				'id'     => $id,
 				'tt_id'  => (int) $row->term_taxonomy_id,
 				'name'   => html_entity_decode( wp_strip_all_tags( (string) $row->name ), ENT_QUOTES, 'UTF-8' ),
@@ -266,7 +349,6 @@ final class WDG_CMS_Tree_Service {
 			'rec_draft'    => $rec_draft,
 			'desc_count'   => $desc_count,
 		);
-
 	}
 
 	/**
@@ -367,22 +449,88 @@ final class WDG_CMS_Tree_Service {
 		}
 
 		$hits = array();
+
+		// Empty query: walk pre-sorted tree in alphabetical DFS order so results are already sorted.
+		if ( '' === $query && 0 === $exact_id ) {
+			$stack   = array_reverse( $data['children'][0] ?? array() );
+			$visited = array();
+			while ( ! empty( $stack ) && count( $hits ) < $limit ) {
+				$tid = (int) array_pop( $stack );
+				if ( isset( $visited[ $tid ] ) || ! isset( $data['terms'][ $tid ] ) ) {
+					continue;
+				}
+				$visited[ $tid ] = true;
+				if ( ! isset( $blocked[ $tid ] ) ) {
+					$t      = $data['terms'][ $tid ];
+					$hits[] = array(
+						'id'    => $tid,
+						'name'  => $t['name'],
+						'path'  => self::get_path_label( $tid ),
+						'pub'   => (int) ( $data['rec_pub'][ $tid ] ?? 0 ),
+						'draft' => (int) ( $data['rec_draft'][ $tid ] ?? 0 ),
+					);
+				}
+				$kids = $data['children'][ $tid ] ?? array();
+				if ( ! empty( $kids ) ) {
+					foreach ( array_reverse( $kids ) as $cid ) {
+						if ( ! isset( $visited[ $cid ] ) ) {
+							$stack[] = $cid;
+						}
+					}
+				}
+			}
+			return $hits;
+		}
+
 		$candidates = $exact_id > 0 ? ( isset( $data['terms'][ $exact_id ] ) ? array( $exact_id => $data['terms'][ $exact_id ] ) : array() ) : $data['terms'];
+		$use_mb     = function_exists( 'mb_stripos' );
+		$path_cache = array();
+		$path_for   = static function ( $tid ) use ( &$path_cache, &$data ) {
+			if ( isset( $path_cache[ $tid ] ) ) {
+				return $path_cache[ $tid ];
+			}
+			$chain = array();
+			$cur   = $tid;
+			$seen  = array();
+			while ( $cur > 0 && isset( $data['terms'][ $cur ] ) && ! isset( $seen[ $cur ] ) && count( $chain ) < 64 ) {
+				if ( isset( $path_cache[ $cur ] ) ) {
+					array_unshift( $chain, $path_cache[ $cur ] );
+					break;
+				}
+				$seen[ $cur ] = true;
+				array_unshift( $chain, $data['terms'][ $cur ]['name'] );
+				$cur = (int) $data['terms'][ $cur ]['parent'];
+			}
+			$path_cache[ $tid ] = implode( ' › ', $chain );
+			return $path_cache[ $tid ];
+		};
+
+		$query_lower = $use_mb ? mb_strtolower( $query, 'UTF-8' ) : strtolower( $query );
 		foreach ( $candidates as $tid => $t ) {
 			if ( isset( $blocked[ $tid ] ) ) {
 				continue;
 			}
-			$path = self::get_path_label( $tid );
 			if ( $exact_id > 0 ) {
 				if ( $tid !== $exact_id ) {
 					continue;
 				}
-			} elseif ( '' !== $query ) {
-				$pos = function_exists( 'mb_stripos' )
-					? mb_stripos( $path, $query, 0, 'UTF-8' )
-					: stripos( $path, $query );
+				$rank = 0;
+				$path = $path_for( $tid );
+			} else {
+				$path = $path_for( $tid );
+				$pos  = $use_mb ? mb_stripos( $path, $query, 0, 'UTF-8' ) : stripos( $path, $query );
 				if ( false === $pos ) {
 					continue;
+				}
+				$name_lower = $use_mb ? mb_strtolower( $t['name'], 'UTF-8' ) : strtolower( $t['name'] );
+				if ( $name_lower === $query_lower ) {
+					$rank = 0;
+				} elseif ( 0 === strpos( $name_lower, $query_lower ) ) {
+					$rank = 1;
+				} elseif ( false !== strpos( $name_lower, $query_lower ) ) {
+					$rank = 2;
+				} else {
+					$rank = 3;
 				}
 			}
 			$hits[] = array(
@@ -391,18 +539,21 @@ final class WDG_CMS_Tree_Service {
 				'path'  => $path,
 				'pub'   => (int) ( $data['rec_pub'][ $tid ] ?? 0 ),
 				'draft' => (int) ( $data['rec_draft'][ $tid ] ?? 0 ),
+				'_rank' => $rank,
 			);
-			if ( count( $hits ) >= $limit ) {
-				break;
-			}
 		}
 
 		usort(
 			$hits,
 			static function ( $a, $b ) {
-				return strcasecmp( $a['path'], $b['path'] );
+				return ( $a['_rank'] <=> $b['_rank'] ) ?: strcasecmp( $a['path'], $b['path'] );
 			}
 		);
+		$hits = array_slice( $hits, 0, $limit );
+		foreach ( $hits as &$hit ) {
+			unset( $hit['_rank'] );
+		}
+		unset( $hit );
 		return $hits;
 	}
 }

@@ -9,6 +9,7 @@ final class WDG_CMS_Operation {
 		global $wpdb;
 		$name = 'wdg_cms_' . md5( DB_NAME . ':' . $wpdb->prefix . ':' . $scope );
 		// Reject re-entry too: callbacks must not restart a task inside its active batch.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( isset( self::$locks[ $name ] ) || '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $name ) ) ) {
 			return new WP_Error( 'busy', __( 'Another operation is running. Please retry after it finishes.', 'wdg-category-manager-suite' ) );
 		}
@@ -20,6 +21,7 @@ final class WDG_CMS_Operation {
 	public static function unlock( $name ) {
 		global $wpdb;
 		if ( isset( self::$locks[ $name ] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
 			unset( self::$locks[ $name ] );
 		}
